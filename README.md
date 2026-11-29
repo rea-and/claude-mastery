@@ -70,8 +70,11 @@ Both clients require signing in with **GrapesID** (https://account.carlevato.net
 Register both apps once, on the GrapesID server (`~/projects/grapes-id`):
 
 ```sh
-# web: prints GRAPESID_ISSUER / GRAPESID_CLIENT_ID / GRAPESID_CLIENT_SECRET / PUBLIC_URL for clients/web/.env on the web server
-scripts/register-app.mjs claude-mastery https://carlevato.net/claude-mastery --refresh
+# web: prints GRAPESID_ISSUER / GRAPESID_CLIENT_ID / GRAPESID_CLIENT_SECRET for clients/web/.env on the web server.
+# register-app keeps only the origin of the URL, so the path goes in --callback and --logout-redirect; --refresh lets
+# cloud sync outlive the access token. (clients/web/deploy.sh does all of this for you when GrapesID runs on the same machine.)
+scripts/register-app.mjs claude-mastery https://carlevato.net \
+  --callback /claude-mastery/api/auth/grapesid/callback --logout-redirect https://carlevato.net/claude-mastery/ --refresh
 
 # macOS: prints a client id: put it in clients/mac/grapesid.conf (GRAPESID_MAC_CLIENT_ID) and rebuild
 scripts/register-app.mjs claude-mastery-mac --type native \
@@ -87,7 +90,7 @@ Progress, highlights, notes and bookmarks are saved to your account in **GrapesC
 - **When:** at launch, about 10 seconds after a change, every 90 seconds while open, when you return to the app or come back online. Status is shown under your name; Settings has Sync now, on/off, storage use, and "Delete cloud copy" (devices keep their data and re-upload it, unless sync is off).
 - **Safety rails:** a device that holds another account's progress asks before merging; importing a backup only ever adds to the cloud; a cloud copy written by a newer app version is never overwritten.
 
-Register the app in GrapesCtx once (on the GrapesCtx server, `~/projects/grapes-apps-ctx`): `scripts/app.sh add claude-mastery`, and paste the three printed `GRAPES_CTX_*` lines into `clients/web/.env`. Register the GrapesID web app with `--refresh` (see Sign-in) so sync survives access-token expiry. Without the `GRAPES_CTX_*` settings everything works, just without sync.
+When GrapesCtx runs on the same machine as the web server (`~/projects/grapes-apps-ctx`, or `GRAPES_CTX_DIR`), `clients/web/deploy.sh` registers the app with it and fills in `GRAPES_CTX_*` in `clients/web/.env` itself (an app whose secret we don't hold gets a new one). Otherwise run `scripts/app.sh add claude-mastery` on the GrapesCtx server and paste the three printed lines into `.env`. Without the `GRAPES_CTX_*` settings everything works, just without sync.
 
 ## Deploy the web app (Ubuntu + Apache)
 
