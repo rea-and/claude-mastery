@@ -2,7 +2,8 @@
 import { $, esc } from './dom.js';
 import { order } from './course.js';
 import { state, loadState, flush, bumpActivity } from './state.js';
-import { registerServiceWorker, currentUser, signOut } from './platform.js';
+import { registerServiceWorker, currentUser, signOut, IS_WEB } from './platform.js';
+import { initSync, onSyncStatus, onRemoteApplied, syncNow, status as syncStatus, lastSynced } from './sync.js';
 import { registerView, setAfterRender, onLeave, route, current, go } from './router.js';
 import { renderOutline, initNav, closeNav } from './outline.js';
 import { applySettings, darkQuery } from './theme.js';
@@ -67,8 +68,33 @@ function renderAccount(user) {
   $('#signout').onclick = signOut;
 }
 
+// ---- cloud sync: status line, and refreshing the screen when another device's changes arrive
+const ago = ts => { const s = Math.round((Date.now() - ts) / 1000); return s < 45 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : new Date(ts).toLocaleDateString(); };
+function renderSyncStatus() {
+  const el = $('#sync-status'); const { code, message } = syncStatus;
+  const text = { syncing: '↻ Syncing…', ok: `☁️ Synced ${lastSynced() ? ago(lastSynced()) : ''}`, offline: '☁️ Offline: will sync later',
+    signin: '⚠︎ Sign in again to sync', quota: '⚠︎ Cloud storage is full', newer: '⚠︎ Update the app to keep syncing',
+    paused: '⏸ Sync paused (other account)', error: '⚠︎ Sync problem: tap to retry' }[code];
+  el.classList.toggle('hidden', !text);
+  el.textContent = text || ''; el.title = message || 'Progress and highlights are kept in sync across your devices';
+  el.dataset.code = code;
+}
+$('#sync-status').onclick = () => { if (syncStatus.code === 'signin' && IS_WEB) location.href = 'login'; else syncNow(); };
+onSyncStatus(renderSyncStatus);
+setInterval(renderSyncStatus, 30000);
+onRemoteApplied(() => {
+  renderOutline();
+  const v = current.view;
+  if (v === 'exam') return; // never disturb an exam in progress
+  const typing = document.activeElement && document.activeElement.matches('textarea,input,select');
+  const busy = !$('#hl-toolbar').classList.contains('hidden') || !$('#note-modal').classList.contains('hidden') || !$('#palette').classList.contains('hidden');
+  if (v === 'lesson' && (typing || busy)) return; // picked up the next time the lesson is opened
+  route();
+});
+
 loadState();
 applySettings();
 route();
 currentUser().then(renderAccount);
+initSync();
 registerServiceWorker();

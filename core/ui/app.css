@@ -372,6 +372,11 @@ mark.flash { animation: flash 1.6s ease; }
   .search-trigger kbd, .mainnav em:empty, .desktop-only { display: none; }
 }
 
+/* ---------------- sync status ---------------- */
+.sync-status { display: block; width: 100%; margin: 6px 0 0; padding: 4px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink3); font-size: 12px; text-align: left; }
+.sync-status:hover { background: var(--line); }
+.sync-status[data-code="signin"], .sync-status[data-code="quota"], .sync-status[data-code="newer"], .sync-status[data-code="error"] { color: var(--bad); }
+.sync-bar { height: 6px; background: var(--bg2); border-radius: 4px; overflow: hidden; margin-top: 6px; width: 220px; } .sync-bar > div { height: 100%; background: var(--accent); }
 /* ---------------- sign-in page & account box ---------------- */
 .login-page { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px; }
 .login-card { width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); padding: 36px 32px; text-align: center; }

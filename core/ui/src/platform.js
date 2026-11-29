@@ -66,6 +66,32 @@ export async function checkSession() {
   try { const r = await fetch('api/me', { credentials: 'same-origin', cache: 'no-store' }); if (r.status === 401) location.href = 'login'; } catch { /* offline */ }
 }
 
+// ---- Cloud sync transport. Web: same-origin fetch (the session cookie authenticates). macOS: the page is file://,
+// so requests go through the native shell, which adds the person's GrapesID access token (and refreshes it).
+// Always resolves to { status, etag, json } (status 0 = offline / unreachable).
+let syncSeq = 0;
+const syncPending = new Map();
+window.__syncResult = (id, r) => { const p = syncPending.get(id); if (p) { syncPending.delete(id); p(r); } };
+
+export function syncRequest(method, { path = 'sync', headers = {}, body } = {}) {
+  if (IS_MAC) {
+    return new Promise(resolve => {
+      const id = ++syncSeq;
+      const timer = setTimeout(() => { syncPending.delete(id); resolve({ status: 0 }); }, 45000);
+      syncPending.set(id, r => { clearTimeout(timer); resolve(parseSyncResult(r)); });
+      bridge('sync', { id, method, path, headers, body: body ?? null });
+    });
+  }
+  return fetch(`api/${path}`, { method, body, credentials: 'same-origin', cache: 'no-store', headers: { 'X-CM-Sync': '1', ...headers } })
+    .then(async r => parseSyncResult({ status: r.status, etag: r.headers.get('etag'), body: r.status === 200 ? await r.text() : await r.text().catch(() => '') }))
+    .catch(() => ({ status: 0 }));
+}
+function parseSyncResult(r) {
+  let json = null;
+  try { json = r.body ? JSON.parse(r.body) : null; } catch { /* not JSON */ }
+  return { status: r.status || 0, etag: r.etag || null, json };
+}
+
 export async function signOut() {
   if (bridge('signout')) return;
   let logoutUrl = null;

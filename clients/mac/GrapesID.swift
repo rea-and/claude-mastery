@@ -30,9 +30,13 @@ struct GrapesIDSession: Codable {
     var username: String
     var name: String?
     var email: String?
-    /// What the web UI receives as window.__AUTH__.
-    func publicJSON(accountUrl: String) -> String {
-        let d: [String: Any] = ["sub": sub, "username": username, "name": name ?? NSNull(), "email": email ?? NSNull(), "accountUrl": accountUrl]
+    var accessToken: String? = nil
+    var accessExp: Double? = nil   // seconds since 1970
+    /// True when the access token is missing or expires within `margin` seconds.
+    func needsRefresh(margin: Double = 60) -> Bool { accessToken == nil || (accessExp ?? 0) - margin < Date().timeIntervalSince1970 }
+    /// What the web UI receives as window.__AUTH__ (`sync`: whether cloud sync is configured in this build).
+    func publicJSON(accountUrl: String, sync: Bool) -> String {
+        let d: [String: Any] = ["sub": sub, "username": username, "name": name ?? NSNull(), "email": email ?? NSNull(), "accountUrl": accountUrl, "sync": sync]
         return String(data: (try? JSONSerialization.data(withJSONObject: d)) ?? Data("null".utf8), encoding: .utf8) ?? "null"
     }
 }
@@ -161,8 +165,13 @@ final class GrapesIDClient: NSObject, ASWebAuthenticationPresentationContextProv
     /// we check its claims (iss, aud/azp, exp, nonce, email_verified) rather than its signature.
     private func session(from tokens: [String: Any], nonce: String?, previous: GrapesIDSession?) throws -> GrapesIDSession {
         let refreshToken = (tokens["refresh_token"] as? String) ?? previous?.refreshToken
+        let accessToken = tokens["access_token"] as? String
+        let accessExp = accessToken == nil ? nil : Date().timeIntervalSince1970 + ((tokens["expires_in"] as? Double) ?? 3600)
         guard let idToken = tokens["id_token"] as? String else {
-            if let p = previous { return GrapesIDSession(idToken: p.idToken, refreshToken: refreshToken, sub: p.sub, username: p.username, name: p.name, email: p.email) }
+            if let p = previous {
+                return GrapesIDSession(idToken: p.idToken, refreshToken: refreshToken, sub: p.sub, username: p.username, name: p.name, email: p.email,
+                                       accessToken: accessToken ?? p.accessToken, accessExp: accessExp ?? p.accessExp)
+            }
             throw GrapesIDError.protocolError("no ID token")
         }
         let parts = idToken.split(separator: ".")
@@ -180,7 +189,7 @@ final class GrapesIDClient: NSObject, ASWebAuthenticationPresentationContextProv
         if previous == nil && !verified { throw GrapesIDError.unverifiedEmail }
         return GrapesIDSession(idToken: idToken, refreshToken: refreshToken, sub: sub,
                                username: (c["preferred_username"] as? String) ?? (c["email"] as? String) ?? sub,
-                               name: c["name"] as? String, email: c["email"] as? String)
+                               name: c["name"] as? String, email: c["email"] as? String, accessToken: accessToken, accessExp: accessExp)
     }
 
     private static func random(_ bytes: Int) -> String {

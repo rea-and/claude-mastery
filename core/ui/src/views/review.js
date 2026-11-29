@@ -45,8 +45,8 @@ function flip() { flipped = true; renderReview(); }
 
 function grade(g) {
   const card = queue[0]; const s = state.cards[card.id] || { reps: 0, ease: 2.5, interval: 0 };
-  if (g === 0) { s.reps = 0; s.interval = 0; s.ease = Math.max(1.3, s.ease - 0.2); s.due = Date.now() + 10 * 60000; queue.push(card); }
-  else { s.interval = nextInterval(card, g); s.reps++; s.ease = Math.max(1.3, s.ease + (g === 1 ? -0.15 : g === 3 ? 0.15 : 0)); s.due = Date.now() + s.interval * DAY; }
+  if (g === 0) { s.reps = 0; s.interval = 0; s.ease = Math.max(1.3, s.ease - 0.2); s.due = Date.now() + 10 * 60000; s.at = Date.now(); queue.push(card); }
+  else { s.interval = nextInterval(card, g); s.reps++; s.ease = Math.max(1.3, s.ease + (g === 1 ? -0.15 : g === 3 ? 0.15 : 0)); s.due = Date.now() + s.interval * DAY; s.at = Date.now(); }
   state.cards[card.id] = s; queue.shift(); flipped = false;
   bumpActivity(0.5); save(); renderReview(); renderOutline();
 }

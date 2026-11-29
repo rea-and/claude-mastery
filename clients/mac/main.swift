@@ -39,6 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var auth: GrapesIDClient?
     var session: GrapesIDSession?
     var webRoot: URL { Bundle.main.resourceURL!.appendingPathComponent("web") }
+    /// Base URL of the web backend that fronts GrapesCtx, e.g. https://carlevato.net/claude-mastery (empty = no cloud sync)
+    var syncBase: String { ((Bundle.main.infoDictionary?["CMSyncURL"] as? String) ?? "").trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/+$", with: "", options: .regularExpression) }
+    var refreshing: Task<GrapesIDSession, Error>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
@@ -89,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         session = saved
         showApp(saved) // open immediately; validate in the background
         Task { @MainActor in
-            do { let fresh = try await auth!.refresh(saved); session = fresh; SessionStore.save(fresh) }
+            do { _ = try await refreshSession() }
             catch GrapesIDError.invalidGrant { SessionStore.clear(); session = nil; showLogin(error: GrapesIDError.invalidGrant.errorDescription) }
             catch { /* offline or GrapesID unreachable: keep the existing session (offline grace) */ }
         }
@@ -105,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func showApp(_ s: GrapesIDSession?) {
         let saved = Store.load() ?? "null"
-        var boot = "window.__SAVED_STATE__ = \(saved); window.__AUTH__ = \(s?.publicJSON(accountUrl: auth?.accountUrl ?? "") ?? "null");"
+        var boot = "window.__SAVED_STATE__ = \(saved); window.__AUTH__ = \(s?.publicJSON(accountUrl: auth?.accountUrl ?? "", sync: !syncBase.isEmpty) ?? "null");"
         // optional: --route=#/lesson/<id> opens a specific page (handy for testing)
         if let r = CommandLine.arguments.first(where: { $0.hasPrefix("--route=") })?.dropFirst(8),
            let enc = try? JSONSerialization.data(withJSONObject: [String(r)]), let str = String(data: enc, encoding: .utf8) {
@@ -148,6 +151,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             }
         case "signout":
             signOut()
+        case "sync":
+            let id = body["id"] as? Int ?? 0
+            Task { @MainActor in
+                let result = await self.syncRequest(method: body["method"] as? String ?? "GET", path: body["path"] as? String ?? "sync",
+                                                    headers: body["headers"] as? [String: String] ?? [:], body: body["body"] as? String)
+                if let data = try? JSONSerialization.data(withJSONObject: result), let js = String(data: data, encoding: .utf8) {
+                    _ = try? await self.webView.evaluateJavaScript("window.__syncResult(\(id), \(js))")
+                }
+            }
         case "copy":
             if let text = body["text"] as? String {
                 NSPasteboard.general.clearContents()
@@ -183,6 +195,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         if let js = CommandLine.arguments.first(where: { $0.hasPrefix("--eval=") })?.dropFirst(7) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { webView.evaluateJavaScript(String(js)) }
         }
+    }
+
+    // MARK: cloud sync: the app can't hold GrapesCtx's secret, so it calls the web backend with its own access token
+    /// A valid access token, refreshing (once, shared by concurrent callers) when it is missing, expiring, or `staleToken` was just rejected.
+    @MainActor
+    func accessToken(stale: String? = nil) async throws -> String {
+        guard let s = session, let auth else { throw GrapesIDError.invalidGrant }
+        if let t = s.accessToken, !s.needsRefresh(), t != stale { return t }
+        if let stale, let t = s.accessToken, t != stale { return t } // another request already refreshed
+        guard let t = try await refreshSession().accessToken else { throw GrapesIDError.invalidGrant }
+        return t
+    }
+
+    /// Refreshes the session. All callers (launch validation, every sync request) share one in-flight refresh:
+    /// GrapesID rotates refresh tokens, so two concurrent refreshes with the same token would make one of them fail.
+    @MainActor
+    func refreshSession() async throws -> GrapesIDSession {
+        guard let s = session, let auth else { throw GrapesIDError.invalidGrant }
+        if refreshing == nil {
+            refreshing = Task { @MainActor in
+                defer { refreshing = nil }
+                let fresh = try await auth.refresh(s)
+                session = fresh; SessionStore.save(fresh)
+                return fresh
+            }
+        }
+        return try await refreshing!.value
+    }
+
+    /// Performs one sync call; returns { status, etag, body } for the page (status 0 = offline).
+    @MainActor
+    func syncRequest(method: String, path: String, headers: [String: String], body: String?) async -> [String: Any] {
+        // only the two fixed sync endpoints of the configured backend: never an open proxy
+        guard !syncBase.isEmpty, ["sync", "sync/info"].contains(path), ["GET", "PUT", "DELETE"].contains(method),
+              let url = URL(string: "\(syncBase)/api/\(path)"), url.scheme == "https" || url.host == "localhost" || url.host == "127.0.0.1" else { return ["status": 0] }
+        func send(_ token: String) async -> (Int, [String: Any])? {
+            var req = URLRequest(url: url); req.httpMethod = method; req.timeoutInterval = 30
+            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            for k in ["If-Match", "If-None-Match", "Content-Type"] { if let v = headers[k] { req.setValue(v, forHTTPHeaderField: k) } }
+            if let body { req.httpBody = Data(body.utf8) }
+            guard let (data, resp) = try? await URLSession.shared.data(for: req), let http = resp as? HTTPURLResponse else { return nil }
+            return (http.statusCode, ["status": http.statusCode, "etag": http.value(forHTTPHeaderField: "ETag") ?? NSNull(), "body": String(data: data, encoding: .utf8) ?? ""])
+        }
+        do {
+            var token = try await accessToken()
+            guard var (status, out) = await send(token) else { return ["status": 0] }
+            if status == 401 { // the access token expired or was revoked: refresh once and retry
+                token = try await accessToken(stale: token)
+                guard let retry = await send(token) else { return ["status": 0] }
+                (status, out) = retry
+            }
+            return out
+        } catch GrapesIDError.invalidGrant {
+            SessionStore.clear(); session = nil
+            showLogin(error: GrapesIDError.invalidGrant.errorDescription) // the GrapesID session is gone: sign in again
+            return ["status": 401]
+        } catch { return ["status": 0] }
     }
 
     // MARK: open external links in the default browser

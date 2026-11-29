@@ -7,7 +7,9 @@ const STATE_VERSION = 2;
 const KEY = 'claude-mastery';
 const defaults = () => ({
   version: STATE_VERSION, completed: {}, visited: {}, lastLesson: null, scroll: {}, highlights: [], notes: {},
-  bookmarks: {}, quiz: {}, cards: {}, exams: [], activity: {}, settings: { theme: 'auto', fs: 17 },
+  bookmarks: {}, quiz: {}, cards: {}, exams: [], activity: {}, settings: { theme: 'auto', fs: 17, sync: true },
+  // cloud sync bookkeeping (device-local): which account the local data belongs to, and what the cloud held at `etag`
+  sync: { sub: null, base: null, etag: null, last: 0 },
 });
 
 export let state = defaults();
@@ -15,6 +17,7 @@ export let state = defaults();
 function normalize(raw) {
   const s = Object.assign(defaults(), raw || {});
   s.settings = Object.assign(defaults().settings, s.settings || {});
+  s.sync = Object.assign(defaults().sync, s.sync || {});
   return migrate(s);
 }
 
@@ -47,16 +50,25 @@ export function loadState() {
   if (wasOld) save();
 }
 
+/** Import a backup. Its sync bookkeeping is discarded: the next sync treats the imported data as plain additions
+ *  to whatever the cloud holds, so importing can never delete anything in the cloud. */
 export function replaceState(raw) {
   if (!raw || !raw.version) throw new Error('not a backup');
-  state = normalize(raw);
+  const keep = { settings: state.settings, sub: state.sync.sub };
+  state = normalize({ ...raw, sync: { sub: keep.sub, base: null, etag: null, last: 0 }, settings: { ...raw.settings, sync: keep.settings.sync } });
   save();
 }
 
+/** The state as written to a backup file (no device-local sync bookkeeping). */
+export function exportable() { const { sync, ...rest } = state; return rest; }
+
 let timer;
+const listeners = [];
+/** Called (debounced) after every save, e.g. to schedule a cloud sync. */
+export const onSaved = fn => listeners.push(fn);
 export function save() {
   clearTimeout(timer);
-  timer = setTimeout(flush, 300);
+  timer = setTimeout(() => { flush(); listeners.forEach(fn => fn()); }, 300);
 }
 export function flush() {
   clearTimeout(timer);

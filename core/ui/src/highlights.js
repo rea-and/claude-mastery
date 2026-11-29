@@ -138,7 +138,7 @@ export function initHighlighting() {
     if (!b || !pending || !body) return;
     if (pending.id) {
       const h = state.highlights.find(x => x.id === pending.id); if (!h) return hideToolbar();
-      if (b.dataset.color) { h.color = b.dataset.color; unwrap(body, h.id); const pos = locate(fullText(textNodes(body)), h); if (pos) wrap(body, pos[0], pos[1], h); }
+      if (b.dataset.color) { h.color = b.dataset.color; h.modified = Date.now(); unwrap(body, h.id); const pos = locate(fullText(textNodes(body)), h); if (pos) wrap(body, pos[0], pos[1], h); }
       else if (b.dataset.act === 'delete') { unwrap(body, h.id); state.highlights = state.highlights.filter(x => x !== h); toast('Highlight removed'); }
       else if (b.dataset.act === 'note') openNote(h);
       save(); hideToolbar(); return;
@@ -165,7 +165,7 @@ export function openNote(h) {
   $('#note-quote').textContent = h.text; $('#note-text').value = h.note || '';
   $('#note-modal').classList.remove('hidden'); setTimeout(() => $('#note-text').focus(), 30);
   $('#note-save').onclick = () => {
-    h.note = $('#note-text').value.trim(); save(); closeNote();
+    h.note = $('#note-text').value.trim(); h.modified = Date.now(); save(); closeNote();
     $$(`mark.hl[data-id="${h.id}"]`).forEach(mk => { mk.classList.toggle('has-note', !!h.note); mk.title = h.note; });
     onNoteSaved();
   };

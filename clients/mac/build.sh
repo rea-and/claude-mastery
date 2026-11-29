@@ -72,6 +72,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>GrapesIDClientID</key><string>${GRAPESID_MAC_CLIENT_ID:-}</string>
   <key>GrapesIDRedirectURI</key><string>${GRAPESID_MAC_REDIRECT}</string>
   <key>GrapesIDLogoutRedirectURI</key><string>${GRAPESID_MAC_LOGOUT_REDIRECT}</string>
+  <key>CMSyncURL</key><string>${CM_SYNC_URL:-}</string>
 </dict></plist>
 PLIST
 codesign --force --deep -s - "$APP" >/dev/null 2>&1 || true
