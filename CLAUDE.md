@@ -21,6 +21,7 @@ npm run e2e                              # macOS only: builds the web client, dr
 node core/tools/validate.mjs content/m07-cc-extending/03-cc-hooks.md   # validate specific files
 node core/tools/build.mjs /tmp/out        # build the shared bundle only (fails on content/JS errors)
 npm run bias                             # answer-length bias report for quizzes/exam banks
+core/tools/screenshots.sh                # macOS only: regenerate docs/images (README screenshots) from a seeded state; rerun after UI changes
 clients/web/build.sh                     # → clients/web/dist (static)
 clients/web/build.sh --serve [port]      # preview at http://localhost:8080/claude-mastery/ (AUTH_DISABLED=1)
 clients/mac/build.sh [--open|--install]  # → clients/mac/dist/Claude Mastery.app (macOS only)

@@ -1,135 +1,296 @@
-# Claude Mastery
+<div align="center">
 
-A complete, step-by-step course for becoming:
+# ✳︎ Claude Mastery
 
-- **fully effective as a developer using the Claude Code CLI**,
-- **a fluent user of the Claude apps** (claude.ai, Projects, Artifacts, Cowork, Chrome, Office, Slack),
-- **an architect of large-scale Claude-based applications** (API, tool use, MCP, agents, evals, security, enterprise platforms),
-- **ready for every Claude certification**: Associate (CCAO-F), Developer (CCDV-F), Architect Foundations (CCAR-F) and Architect Professional (CCAR-P).
+**The complete, step-by-step course for mastering Claude: Claude Code, the Claude apps, large-scale Claude architecture, and every Claude certification.**
 
-It comes as two clients with identical content and UI, both behind GrapesID single sign-on:
+[![Lessons](https://img.shields.io/badge/lessons-104-D97757?style=flat-square)](#the-course)
+[![Words](https://img.shields.io/badge/words-295k-D97757?style=flat-square)](#the-course)
+[![Flashcards](https://img.shields.io/badge/flashcards-958-D97757?style=flat-square)](#features)
+[![Practice questions](https://img.shields.io/badge/practice%20questions-852-D97757?style=flat-square)](#certification-coverage)
+[![Platforms](https://img.shields.io/badge/macOS%20%C2%B7%20Web%20%C2%B7%20Mobile-1F1E1B?style=flat-square)](#getting-started)
+[![Node](https://img.shields.io/badge/node-%E2%89%A520-5FA04E?style=flat-square&logo=node.js&logoColor=white)](#getting-started)
+[![Tests](https://img.shields.io/badge/tests-54%20passing-2EA043?style=flat-square)](#testing)
 
-| Client | What | Where progress is stored |
-|---|---|---|
-| **macOS app** (`clients/mac`) | Native AppKit + WKWebView app | `~/Library/Application Support/Claude Mastery/state.json` |
-| **Web app** (`clients/web`) | Responsive site for desktop and mobile, installable as a PWA, works offline, served at https://carlevato.net/claude-mastery/ by a small Node server | Browser localStorage |
+[The course](#the-course) · [Screenshots](#screenshots) · [Features](#features) · [Certifications](#certification-coverage) · [Getting started](#getting-started) · [Sign-in & sync](#sign-in-and-cloud-sync) · [Deploy](#deploy-the-web-app) · [Contributing](#editing-the-content)
 
-With cloud sync (below) progress follows you between the Mac app and every browser. **Settings → Export / Import** makes a manual backup.
+<br>
+
+<img src="docs/images/dashboard.png" alt="Claude Mastery dashboard: progress ring, streak, flashcards due, learning tracks" width="900">
+
+</div>
+
+> **Unofficial.** Claude Mastery is an independent learning project. It is not affiliated with or endorsed by Anthropic. "Claude" is a trademark of Anthropic. See [Accuracy and disclaimer](#accuracy-and-disclaimer).
+
+## Why this exists
+
+Claude moves fast, and the knowledge you need is scattered: product docs, API references, engineering posts, exam guides. Claude Mastery turns it into one ordered path with **no repetition** (every topic is taught in exactly one lesson and linked from everywhere else), then makes sure it sticks with quizzes, spaced-repetition flashcards, highlights and timed mock exams for all four Claude certifications.
+
+It is built for one person's study, so it is a real app and not a website of notes: a native Mac app and a mobile-friendly web app, sharing every line of content and UI, with progress and highlights synced between them.
+
+## What you will be able to do
+
+| Goal | Where it is taught |
+|---|---|
+| **Be completely effective as a developer using the Claude Code CLI**: memory and `CLAUDE.md` design, plan mode, TDD and review workflows, worktrees, skills, subagents, hooks, MCP, plugins, permissions and sandboxing, headless mode, CI/CD, multi-agent workflows | *Claude Code Mastery* (29 lessons) |
+| **Be fluent in the other Claude tools**: claude.ai, Projects, Artifacts, connectors, Skills, Cowork, Claude in Chrome, Office and Slack, admin and privacy | *Claude Apps Fluency* (8 lessons) |
+| **Architect large-scale Claude applications**: Messages API, tool use, MCP servers, prompt caching and cost, agents and orchestration, evals (including **evals inside a Claude Code SDLC**), security and governance, **platform trade-offs** (Claude API vs Bedrock vs Vertex vs Foundry) and **build-option trade-offs** (raw API vs Tool Runner vs Agent SDK vs Managed Agents vs frameworks and gateways) | *Building on the Claude Platform* (45 lessons) |
+| **Pass every Claude certification**: blueprints mapped lesson by lesson, scenario walk-throughs, hands-on labs, exam technique, and 293 original practice questions | *Certification Prep* (12 lessons) + the certification centre in the app |
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/images/lesson.png" alt="A lesson in dark mode with a highlight, certification tags and a table of contents"><br><sub><b>Lessons</b>: highlights, notes, certification tags, scroll-spy table of contents</sub></td>
+<td width="50%"><img src="docs/images/lesson-code.png" alt="Lesson code blocks with syntax highlighting and copy buttons"><br><sub><b>Real code</b>: syntax-highlighted, copyable, verified against current docs</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/exam.png" alt="Practice exam question with a scenario, answer feedback and question navigator"><br><sub><b>Scenario-based practice exams</b>: modelled on the real exams, with explanations</sub></td>
+<td width="50%"><img src="docs/images/certs.png" alt="Certification page with readiness, practice modes and per-domain coverage"><br><sub><b>Certification centre</b>: readiness score, mock exams, domain drills, weak spots</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/flashcards.png" alt="Spaced-repetition flashcard review"><br><sub><b>Spaced repetition</b>: flashcards unlock as you complete lessons</sub></td>
+<td width="50%" align="center"><img src="docs/images/mobile-dashboard.png" alt="Mobile dashboard" width="190">&nbsp;<img src="docs/images/mobile-lesson.png" alt="Mobile lesson with a highlight" width="190"><br><sub><b>Mobile</b>: the same app, responsive, installable, works offline</sub></td>
+</tr>
+</table>
 
 ## The course
 
-5 tracks · 23 modules · 104 lessons (~295k words) · ~960 flashcards · 293 practice-exam questions · 165 diagrams.
+| Track | Modules | Lessons | Study time | For |
+|---|---|---|---|---|
+| **Foundations** | 2 | 10 | ~5 h | Everyone: the mental model behind everything else |
+| **Claude Apps Fluency** | 1 | 8 | ~4 h | Knowledge workers and the Associate exam |
+| **Claude Code Mastery** | 6 | 29 | ~15 h | Developers using the Claude Code CLI |
+| **Building on the Claude Platform** | 9 | 45 | ~30 h | Developers and architects building with Claude |
+| **Certification Prep** | 5 | 12 | ~11 h | All four certification exams |
 
-| Track | Modules |
-|---|---|
-| Foundations | How Claude works · Prompt & context engineering |
-| Claude Apps Fluency | Claude apps & workspace tools |
-| Claude Code Mastery | Fundamentals · Memory & project context · Core workflows · Extending (skills, subagents, hooks, MCP, plugins) · Configuration & security · Automation, CI/CD & scale |
-| Building on the Claude Platform | Messages API · Model features · Tool use · MCP · Context, caching & cost · Agents · Evals (incl. evals in a Claude Code SDLC) · Security & governance · Enterprise architecture (incl. platform and build-option trade-offs) |
-| Certification Prep | Strategy & exam technique · CCAO-F · CCDV-F · CCAR-F (every task statement, six scenarios, labs) · CCAR-P |
+**104 lessons · 23 modules · ~65 hours · ~295,000 words · 165 diagrams · 559 lesson quiz questions · 958 flashcards · 293 exam-style questions.**
 
-No topic is taught twice: `content/syllabus.json` assigns each topic to exactly one lesson, and other lessons link to it.
+Every lesson has a "why it matters" opening, deep content with realistic code, `exam focus` callouts that name what the exams tend to test and the usual distractor, key takeaways, a quiz and flashcards. Lessons are tagged with the certification domains they prepare you for.
+
+<details>
+<summary><b>Full course outline</b> (click to expand)</summary>
+
+### Foundations (10 lessons)
+
+How Claude works and how to communicate with it. Everything else builds on this.
+
+| Module | Lessons | Covers |
+|---|---|---|
+| 🧠 **How Claude Works** | 5 | LLMs from first principles · The Claude model family · Thinking, effort and speed — the concepts · Capabilities, limitations and failure modes · AI Fluency: the 4D framework |
+| ✍️ **Prompt & Context Engineering** | 5 | Core prompting principles · Structure: system prompts, roles and XML · Few-shot examples done right · Reasoning and output control · Prompt chaining and context engineering |
+
+### Claude Apps Fluency (8 lessons)
+
+Be a power user of claude.ai, the desktop & mobile apps, Cowork, Chrome, Office and Slack integrations.
+
+| Module | Lessons | Covers |
+|---|---|---|
+| 💬 **Claude Apps & Workspace Tools** | 8 | claude.ai essentials · Projects, knowledge and memory · Artifacts and published pages · Connectors, extensions and Skills in the apps · Cowork, Claude in Chrome and computer use · Claude in Office, Slack and on mobile · Team & Enterprise administration and privacy · Choosing the right Claude surface |
+
+### Claude Code Mastery (29 lessons)
+
+From first session to running fleets of agents in CI. Become completely effective with the Claude Code CLI.
+
+| Module | Lessons | Covers |
+|---|---|---|
+| ⌨️ **Claude Code Fundamentals** | 6 | Install, authenticate and pick a surface · The interactive interface · Built-in slash commands tour · Models, effort, fast mode and permission modes · Sessions, context window and cost · Built-in tools Claude uses |
+| 📚 **Memory & Project Context** | 3 | CLAUDE.md hierarchy and design · Path-scoped rules and auto memory · Prompting Claude Code effectively |
+| 🔁 **Core Development Workflows** | 6 | Explore → Plan → Code → Commit · Test-driven and iterative refinement · Understanding large and unfamiliar codebases · Git, GitHub and code review · Parallel work: worktrees and multiple sessions · Debugging, refactoring and migrations |
+| 🧩 **Extending Claude Code** | 6 | Skills and custom slash commands · Subagents · Hooks: deterministic control · MCP servers in Claude Code · Plugins and marketplaces · Output styles, status line and keybindings |
+| 🛡️ **Configuration, Permissions & Security** | 3 | Settings hierarchy · Permissions and sandboxing · Security model and enterprise deployment |
+| 🚀 **Automation, CI/CD & Scale** | 5 | Headless mode and scripting · Claude Code in CI/CD · PR babysitting, loops and schedules · Multi-agent workflows in Claude Code · From Claude Code to the Agent SDK |
+
+### Building on the Claude Platform (45 lessons)
+
+Architect and ship large-scale Claude applications: API, tools, MCP, agents, evals, security and enterprise architecture.
+
+| Module | Lessons | Covers |
+|---|---|---|
+| 🔌 **Messages API Fundamentals** | 5 | Your first calls: SDKs, auth and the request shape · Conversations, roles and statelessness · Streaming · Errors, retries, rate limits and stop reasons · Models API, token counting and pricing math |
+| 🎛️ **Model Features & Multimodality** | 4 | Adaptive thinking, effort and task budgets (API) · Structured outputs and JSON · Vision, PDFs, Files API and citations · Advanced request controls |
+| 🛠️ **Tool Use Deep Dive** | 5 | How tool use works · Designing great tools · Tool Runner and the manual agent loop · Server tools: web search, web fetch, code execution · Tool search, programmatic calling, memory, computer use, advisor |
+| 🔗 **Model Context Protocol** | 4 | MCP architecture and primitives · Building MCP servers · Advanced MCP: remote servers, auth and production · Integrating MCP everywhere |
+| ⚡ **Context, Caching & Cost Engineering** | 5 | Prompt caching in depth · Message Batches · Managing long context: compaction, editing, threads, memory · Retrieval and knowledge systems · Cost and latency optimization |
+| 🤖 **Agents & Orchestration** | 7 | Workflows vs agents: the building blocks · Designing the agent loop · The Claude Agent SDK · Claude Managed Agents · Multi-agent architecture · Reliability: errors, escalation and provenance · Agent Skills as an architecture primitive |
+| 📏 **Evaluation, Testing & Observability** | 5 | Success criteria and eval design · Grading: code, models and humans · Hill-climbing and regression testing · Observability and debugging in production · Evals in a Claude Code–based SDLC |
+| 🔐 **Security, Safety & Governance** | 4 | Prompt injection and untrusted content · Guardrails and safe application design · Secrets, data privacy and compliance · Organizational governance |
+| 🏛️ **Enterprise Architecture & Lifecycle** | 6 | Deployment platforms and their trade-offs · How to build: SDKs, harnesses, frameworks and gateways compared · Reference architectures · Enterprise integration patterns · Lifecycle: migrations, rollout and operations · Stakeholders, ROI and enablement |
+
+### Certification Prep (12 lessons)
+
+Targeted review, exam strategy and practice exams for every Claude certification.
+
+| Module | Lessons | Covers |
+|---|---|---|
+| 🎓 **Certification Strategy** | 2 | The Claude certification landscape · Exam technique for scenario-based questions |
+| 🟢 **Associate — Foundations (CCAO-F)** | 2 | CCAO-F blueprint and review map · CCAO-F scenario drills |
+| 🔵 **Developer — Foundations (CCDV-F)** | 2 | CCDV-F blueprint and review map · CCDV-F scenario drills |
+| 🟣 **Architect — Foundations (CCAR-F)** | 4 | CCAR-F blueprint: every task statement · Scenario walk-throughs: support agent, code generation, research system · Scenario walk-throughs: dev productivity, CI, structured extraction · Hands-on preparation labs |
+| 🟠 **Architect — Professional (CCAR-P)** | 2 | CCAR-P blueprint and review map · CCAR-P enterprise case studies |
+
+</details>
+
+## Certification coverage
+
+Four proctored Claude certifications exist (delivered through Pearson, with Credly badges). Each lesson is tagged to the domains it prepares you for, and the app tracks your coverage and practice accuracy per domain.
+
+| Certification | Audience | Exam | Domains (weight) | Questions here |
+|---|---|---|---|---|
+| **CCAO-F**<br>Associate — Foundations | Professionals who use Claude as a productivity tool (no coding required). | 70 items (60 scored) from Dec 7 2026 · 120 min · scaled 720/1000 | AI & Claude fundamentals; Prompting & communication; Product & feature selection; Workflows & integration; Evaluating outputs; Responsible & safe use; Troubleshooting & optimization | 60 |
+| **CCDV-F**<br>Developer — Foundations | Engineers building applications with the Claude API, tool use and agents. | 70 items (60 scored) from Dec 7 2026 · 120 min · scaled 720/1000 | Applications & Integration (20%); Agents & Workflows (17%); Prompt & Context Engineering (15%); Model Selection & Optimization (12%); Eval, Testing & Debugging (10%); Tools & MCP (10%); Claude Code (8%); Security & Safety (8%) | 70 |
+| **CCAR-F**<br>Architect — Foundations | Solution architects designing and building agent systems with Claude. | 60 scenario-based questions (4 of 6 scenarios) · 120 min · scaled 720/1000 | Agentic Architecture & Orchestration (27%); Tool Design & MCP Integration (18%); Claude Code Configuration & Workflows (20%); Prompt Engineering & Structured Output (20%); Context Management & Reliability (15%) | 93 |
+| **CCAR-P**<br>Architect — Professional | Senior architects delivering Claude at enterprise scale. | 63 → 70 items from Dec 7 2026 · 120 min · scaled 720/1000 | Solution Design & Architecture (17%); Models, Prompting & Context Engineering (13%); Integration (19%); Evaluation, Testing & Optimisation (16%); Governance, Safety & Risk (14%); Stakeholder Communication & Lifecycle (14%); Developer Productivity & Enablement (7%) | 70 |
+
+The CCAR-F blueprint is built from Anthropic's official exam guide (all 30 task statements, the six official scenarios, the preparation labs). For the other exams, official guides are not public, so their blueprints come from consistent third-party sources and are flagged as such in the lessons. Several exams change on 7 December 2026; the lessons cover both versions. Always check the current guide on Anthropic's Partner Academy before booking.
 
 ## Features
 
-- Rich lessons: syntax-highlighted code with copy buttons, mermaid diagrams, callouts (tip, warning, **exam focus**, lab, pitfall, key takeaways), table of contents with scroll-spy
-- **Highlighting** in four colours with notes (select text, or long-press on mobile); a highlights page you can filter and export to Markdown
-- Lesson notes, bookmarks, reading progress, resume where you left off
-- **Progress tracking**: completion, module rings, streak, 18-week activity heatmap
-- A quiz in every lesson; **flashcards** with spaced repetition, unlocked as you complete lessons
-- **Certification centre**: lessons tagged to exam domains, per-domain coverage, a readiness score, timed mock exams weighted by domain, quick quizzes, domain drills, weak-spot retry, exam history
-- Fast on mobile: lessons, search index and diagram library load on demand; a service worker caches what you open (or everything, from Settings) for offline study
-- Progress survives content updates: quiz answers and flashcard schedules are keyed by content-derived IDs, and highlights whose text changed are kept and flagged as detached
-- ⌘K full-text search over lessons and your highlights; light, dark and auto themes; adjustable text size
+**Learning**
+- Rich lessons: syntax-highlighted code with copy buttons, mermaid diagrams, callouts (tip, warning, **exam focus**, hands-on lab, pitfall, key takeaways), table of contents with scroll-spy
+- **Highlighting** in four colours with notes (select text, or long-press on mobile), a highlights page you can filter and export to Markdown, lesson notes and bookmarks
+- ⌘K full-text search over lessons and your highlights; light, dark and automatic themes; adjustable text size
 
-## Build, run & test
+**Practice**
+- A quiz in every lesson, with explanations. Answer options are shuffled deterministically and quiz authoring is checked for answer-length bias, so the longest option is not a giveaway
+- **Flashcards with spaced repetition**, unlocked as you complete lessons
+- **Certification centre**: readiness score, timed mock exams weighted by domain and sized like the real exam, quick quizzes, domain drills, weak-spot retry, exam history
 
-Requires Node.js 20+ (`npm ci` once).
+**Progress**
+- Completion, module rings, day streak, an 18-week activity heatmap, resume where you left off
+- **Cloud sync** of progress, highlights, notes and bookmarks between the Mac app and every browser, merged per item so nothing is lost ([details](#cloud-sync-grapesctx))
+- Progress survives content updates: answers are keyed by content-derived IDs, and highlights whose text changed are kept and flagged as detached instead of disappearing
 
-```sh
-# macOS app (requires Xcode command-line tools)
-clients/mac/build.sh             # → clients/mac/dist/Claude Mastery.app
-clients/mac/build.sh --install   # build and copy to /Applications
+**Platforms**
+- **macOS app**: native window, Keychain-stored sign-in, native menus, export and import
+- **Web app**: responsive, installable (PWA), lessons load on demand, a service worker makes it work offline
 
-# Web app
-clients/web/build.sh             # → clients/web/dist
-clients/web/build.sh --serve     # preview at http://localhost:8080/claude-mastery/ (sign-in and sync disabled)
+## Architecture
 
-npm test                         # content validation + sync/merge unit tests + server tests (real GrapesCtx if its binary is built)
-npm run e2e                      # macOS: two browsers syncing through the real UI, server and GrapesCtx
+One content set and one UI codebase, two thin shells, two small services:
+
+```mermaid
+flowchart LR
+  subgraph shared["Shared"]
+    CT["content/<br/>lessons, quizzes, exam banks"] --> BUILD["core/tools/build.mjs"]
+    UI["core/ui<br/>ES modules, CSS"] --> BUILD
+  end
+  BUILD --> MAC["macOS app<br/>AppKit + WKWebView"]
+  BUILD --> WEB["Web app<br/>Node server behind Apache"]
+  MAC -- "OIDC + PKCE" --> ID[("GrapesID<br/>single sign-on")]
+  WEB -- "OIDC, confidential client" --> ID
+  MAC -- "bearer token" --> WEB
+  WEB -- "app secret + user token" --> CTX[("GrapesCtx<br/>per-person storage")]
 ```
 
-## Sign-in (GrapesID)
+- **Build**: `core/tools/build.mjs` compiles the markdown (marked + highlight.js), bundles the UI with esbuild into one classic script, and emits content-hashed per-lesson files that load on demand. Both clients ship the same output.
+- **Platform bridge**: the UI is platform-agnostic; the Mac shell injects a native message handler (storage, clipboard, file panels, sign-in, sync transport) and the web falls back to browser APIs.
+- **Sync**: DOM-free three-way merge and engine (`core/ui/src/sync-*.js`), unit-tested with a simulated cloud and two devices.
 
-Both clients require signing in with **GrapesID** (https://account.carlevato.net, OpenID Connect) before the course opens.
+## Getting started
 
-- **Web:** a small Node server (`clients/web/server`, no dependencies) runs the sign-in as a confidential client and serves the app only to signed-in sessions (HMAC-signed, HttpOnly cookie, 30 days). Visitors without a session are redirected to the sign-in page. Optional `ALLOWED_USERS` limits access to specific accounts.
-- **macOS:** a native public client. The sign-in runs in the system browser (`ASWebAuthenticationSession`, PKCE), so it shares your GrapesID session. The session is stored in the Keychain and refreshed at launch; if you're offline, the last session keeps working.
-- Sign out from the sidebar, from Settings, or (on the Mac) from the app menu. Signing out also ends the GrapesID session.
-
-Register both apps once, on the GrapesID server (`~/projects/grapes-id`):
+Requires **Node.js 20+** (`npm ci` once). The Mac app also needs the Xcode command-line tools.
 
 ```sh
-# web: prints GRAPESID_ISSUER / GRAPESID_CLIENT_ID / GRAPESID_CLIENT_SECRET for clients/web/.env on the web server.
-# register-app keeps only the origin of the URL, so the path goes in --callback and --logout-redirect; --refresh lets
-# cloud sync outlive the access token. (clients/web/deploy.sh does all of this for you when GrapesID runs on the same machine.)
+npm ci
+
+# Web app: build and preview (sign-in and sync are disabled in preview)
+clients/web/build.sh --serve              # http://localhost:8080/claude-mastery/
+
+# macOS app
+clients/mac/build.sh                      # -> clients/mac/dist/Claude Mastery.app
+clients/mac/build.sh --install            # build and copy to /Applications
+```
+
+> The production apps require signing in with GrapesID (below). The preview server and its `AUTH_DISABLED` mode exist only for local development and are refused in production.
+
+### Testing
+
+```sh
+npm test      # content validation (108 files) + 54 tests: merge/engine unit tests and server tests
+npm run e2e   # macOS: two isolated browsers syncing through the real UI, server and GrapesCtx
+```
+
+The server tests run against a fake GrapesID and either a fake GrapesCtx or, when its binary is built next to this repo, the **real Rust GrapesCtx**.
+
+## Sign-in and cloud sync
+
+### Sign-in (GrapesID)
+
+Both clients require signing in with **GrapesID** ([account.carlevato.net](https://account.carlevato.net), OpenID Connect) before the course opens. This is a personal project wired to the author's own GrapesID instance; it is only tested against GrapesID (Zitadel) and the issuer is configurable (`GRAPESID_ISSUER`).
+
+- **Web**: a small dependency-free Node server (`clients/web/server`) runs the sign-in as a confidential client (Authorization Code + PKCE, verified ID token, email-verified gate) and serves the app only to signed-in sessions. Sessions live in an encrypted server-side store; the browser only holds an opaque cookie. Optional `ALLOWED_USERS` limits access to specific accounts.
+- **macOS**: a native public client. The sign-in runs in the system browser (`ASWebAuthenticationSession`, PKCE), so it shares your GrapesID session. The session is stored in the Keychain and refreshed automatically; if you are offline, the last session keeps working.
+- Signing out also ends the GrapesID session.
+
+<details>
+<summary>Registering the apps with GrapesID</summary>
+
+On the GrapesID server (`~/projects/grapes-id`):
+
+```sh
+# web: prints the GRAPESID_* settings for clients/web/.env. register-app keeps only the origin of the URL,
+# so the path goes in --callback and --logout-redirect; --refresh lets cloud sync outlive the access token.
 scripts/register-app.mjs claude-mastery https://carlevato.net \
   --callback /claude-mastery/api/auth/grapesid/callback --logout-redirect https://carlevato.net/claude-mastery/ --refresh
 
-# macOS: prints a client id: put it in clients/mac/grapesid.conf (GRAPESID_MAC_CLIENT_ID) and rebuild
+# macOS: prints a client id; put it in clients/mac/grapesid.conf (GRAPESID_MAC_CLIENT_ID) and rebuild
 scripts/register-app.mjs claude-mastery-mac --type native \
   --redirect net.carlevato.claude-mastery:/oauth2redirect --logout-redirect net.carlevato.claude-mastery:/logout
 ```
 
-## Cloud sync (GrapesCtx)
+`clients/web/deploy.sh` does the web registration itself when GrapesID runs on the same machine.
+</details>
 
-Progress, highlights, notes and bookmarks are saved to your account in **GrapesCtx** (https://ctx.carlevato.net, one private 5 MB space per person per app) and kept in sync between the Mac app and every browser. Theme, text size and scroll position stay per device.
+### Cloud sync (GrapesCtx)
 
-- **How it works:** GrapesCtx is backend-only (it needs the app secret plus your GrapesID access token), so the web server calls it for you and holds your tokens server-side (encrypted session store, refreshed automatically). The Mac app sends its own access token to the same server, which forwards it, so both end up in the same space.
-- **Merging, not overwriting:** each item is merged three-way against the last synced copy, so highlights from your phone and quiz answers from your Mac both survive, and deletions (a removed highlight, a retried quiz) propagate. Conflicts resolve per item: the later answer or review wins, notes edited on two devices are both kept, a delete never discards an edit made elsewhere.
-- **When:** at launch, about 10 seconds after a change, every 90 seconds while open, when you return to the app or come back online. Status is shown under your name; Settings has Sync now, on/off, storage use, and "Delete cloud copy" (devices keep their data and re-upload it, unless sync is off).
-- **Safety rails:** a device that holds another account's progress asks before merging; importing a backup only ever adds to the cloud; a cloud copy written by a newer app version is never overwritten.
+Progress, highlights, notes and bookmarks are saved to your account in **GrapesCtx** (one private 5 MB space per person per app) and kept in sync between the Mac app and every browser. Theme, text size and scroll position stay per device.
 
-When GrapesCtx runs on the same machine as the web server (`~/projects/grapes-apps-ctx`, or `GRAPES_CTX_DIR`), `clients/web/deploy.sh` registers the app with it and fills in `GRAPES_CTX_*` in `clients/web/.env` itself (an app whose secret we don't hold gets a new one). Otherwise run `scripts/app.sh add claude-mastery` on the GrapesCtx server and paste the three printed lines into `.env`. Without the `GRAPES_CTX_*` settings everything works, just without sync.
+- **How it works**: GrapesCtx is backend-only (it needs the app secret plus your GrapesID access token), so the web server calls it for you and holds your tokens server-side, refreshing them automatically. The Mac app sends its own access token to the same server, which forwards it, so both end up in the same space.
+- **Merging, not overwriting**: each item is merged three-way against the last synced copy, so highlights from your phone and quiz answers from your Mac both survive, and deletions (a removed highlight, a retried quiz) propagate. Conflicts resolve per item: the later answer or review wins, notes edited on two devices are both kept, and a delete never discards an edit made elsewhere.
+- **When**: at launch, about 10 seconds after a change, every 90 seconds while open, and when you return to the app or come back online. The status shows under your name; Settings has *Sync now*, an on/off switch, storage use and *Delete cloud copy*.
+- **Safety rails**: a device holding another account's progress asks before merging; importing a backup only ever adds to the cloud; a cloud copy written by a newer app version is never overwritten.
 
-## Deploy the web app (Ubuntu + Apache)
+When GrapesCtx runs on the same machine, `clients/web/deploy.sh` registers the app with it and fills in `GRAPES_CTX_*` itself. Otherwise run `scripts/app.sh add claude-mastery` on the GrapesCtx server and paste the three printed lines into `clients/web/.env`. Without them everything works, just without sync.
 
-Prerequisites on the server: git, Node.js 20+, Apache with HTTPS already working for carlevato.net (mod_proxy available), and sudo for your user.
+## Deploy the web app
+
+Target: an Ubuntu server running Apache with HTTPS, serving `https://carlevato.net/claude-mastery/`. Prerequisites: git, Node.js 20+, Apache with `mod_proxy`, and sudo for your user.
 
 ```sh
 # on the server, once
 git clone https://github.com/rea-and/claude-mastery.git ~/claude-mastery && cd ~/claude-mastery
-clients/web/deploy.sh --setup     # creates clients/web/.env (with a session secret) and stops: add the GRAPESID_* and GRAPES_CTX_* lines
+clients/web/deploy.sh --setup     # creates clients/web/.env (with a session secret); fill in anything it could not
 clients/web/deploy.sh --setup     # again: build, systemd unit, Apache conf snippet, start, health checks
 
 # every update (after pushing from your laptop)
 ssh <server> 'cd ~/claude-mastery && clients/web/deploy.sh'
 ```
 
-The script:
-
-1. Pulls (fast-forward only) and installs dependencies when the lockfile changes.
-2. Validates the content and builds, swapping the new build in atomically.
-3. Keeps the `claude-mastery` systemd unit in sync. The unit runs on `127.0.0.1:8791`; change the port with `PORT` in `.env`.
-4. Restarts the service and checks that `https://carlevato.net/claude-mastery/` sends anonymous visitors to sign-in.
-
-Apache gets a proxy snippet in `/etc/apache2/conf-available/claude-mastery.conf`, restricted to carlevato.net; your existing site and certbot files are not edited. Options: `--no-pull`, `--host <name>`, `--path <url-path>`.
+The script pulls (fast-forward only), installs dependencies when the lockfile changed, validates the content, builds and swaps the new build in atomically, keeps the `claude-mastery` systemd unit (a hardened service on `127.0.0.1:8791`) and an Apache proxy snippet in sync, restarts, and checks that anonymous visitors are sent to sign-in. Your existing Apache site and certbot files are never edited. Options: `--no-pull`, `--host <name>`, `--path <url-path>`.
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
 | `content/` | **Shared course content**: `syllabus.json`, lessons (`<module>/NN-<lesson>.md`), `exams/<CERT>.json`, `certs.json`, `AUTHORING.md` (the authoring spec) |
-| `core/ui/` | **Shared UI** used by both clients: `index.html`, `app.css`, and `src/` (ES modules bundled into `app.js` by esbuild) |
-| `core/tests/` | Unit tests for the sync merge and engine (`npm test`) |
-| `core/tools/` | `build.mjs` (content + UI → static bundle with lazily loaded, content-hashed lesson files), `validate.mjs`, `bias.mjs` (quiz answer-length bias), `snap.swift` (offscreen UI snapshots) |
-| `clients/mac/` | `main.swift` (native shell: persistence, clipboard, export/import, menus), `GrapesID.swift` (native OIDC client + Keychain), `grapesid.conf`, `make-icon.swift`, `build.sh` |
-| `clients/web/` | `server/` (Node server: GrapesID sign-in, session store, GrapesCtx sync API, static files; `server/tests` for its tests), `build.sh`, `deploy.sh`, `deploy/` (systemd unit, Apache snippet), `.env.example`, `public/` (PWA manifest, icons, service worker) |
+| `core/ui/` | **Shared UI**: `index.html`, `login.html`, `app.css`, and `src/` (ES modules bundled by esbuild) |
+| `core/tools/` | `build.mjs`, `validate.mjs`, `bias.mjs` (quiz answer-length bias), `snap.swift`, `seed-state.mjs`, `screenshots.sh` (offscreen UI snapshots; they generate the screenshots above) |
+| `core/tests/` | Unit tests for the sync merge and engine |
+| `docs/images/` | README screenshots, regenerated with `core/tools/screenshots.sh` |
+| `clients/mac/` | Native shell (`main.swift`), GrapesID client + Keychain (`GrapesID.swift`), `build.sh` |
+| `clients/web/` | Node server (sign-in, sessions, GrapesCtx sync API, static files) and its tests, `build.sh`, `deploy.sh`, `deploy/` (systemd, Apache), `public/` (PWA manifest, icons, service worker) |
 
-## Editing content
+## Editing the content
 
-1. Edit or add markdown under `content/` following `content/AUTHORING.md`. For a new lesson, add it to `content/syllabus.json` first.
+1. Edit or add markdown under `content/` following [`content/AUTHORING.md`](content/AUTHORING.md). For a new lesson, add it to `content/syllabus.json` first, which also assigns the topic to exactly one lesson.
 2. Run `npm run validate` (and `npm run bias` if you touched quizzes).
 3. Rebuild the client(s).
 
-Claude changes quickly. Lessons were verified against the official docs (code.claude.com/docs, platform.claude.com/docs) as of November 2026, and exam blueprints against the information available then. Check the current exam guides on Anthropic's Partner Academy before booking an exam.
+`CLAUDE.md` documents the architecture and the easy-to-break parts for anyone (human or Claude Code) working in the repo.
+
+## Accuracy and disclaimer
+
+Claude changes quickly. Lessons were written and verified against the official documentation ([code.claude.com/docs](https://code.claude.com/docs), [platform.claude.com/docs](https://platform.claude.com/docs)) as of **November 2026**; where sources disagreed or something could not be verified, the lesson says so. Practice questions are original (none are copied from published exams) and were audited for correctness and answer-length bias. Exam information that comes from third-party sources is marked as such. Verify flags, prices, limits and exam details against the official pages, and check Anthropic's Partner Academy for the current exam guides, before relying on them.
+
+No open-source licence has been chosen for this repository yet.
