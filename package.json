@@ -1,0 +1,24 @@
+{
+  "name": "claude-mastery",
+  "version": "1.0.0",
+  "description": "Claude Mastery: a course app (macOS + web) for mastering Claude Code, the Claude apps, Claude platform architecture and the Claude certifications",
+  "scripts": {
+    "validate": "node core/tools/validate.mjs",
+    "bias": "node core/tools/bias.mjs",
+    "build:web": "clients/web/build.sh",
+    "serve:web": "clients/web/build.sh --serve",
+    "build:mac": "clients/mac/build.sh",
+    "test": "node core/tools/validate.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "gray-matter": "^4.0.3",
+    "highlight.js": "^11.12.0",
+    "marked": "^18.3.0",
+    "mermaid": "^12.4.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}

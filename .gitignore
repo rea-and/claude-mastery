@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+
+# build outputs (both clients are rebuilt from content/ + core/)
+clients/mac/build/
+clients/mac/build.validate.log
+clients/mac/dist/
+clients/web/dist/
+
+# Anthropic's official exam guide text: reference material for authors, not redistributed
+content/exams/_*.txt
+
+# local Claude Code settings
+.claude/settings.local.json
