@@ -1,6 +1,9 @@
 // GrapesID client for Node servers: OpenID Connect, Authorization Code + PKCE, confidential client. Zero npm dependencies.
 // Copy this file into an app (Ignite uses the same file as server/grapesid.js). See docs/connect-an-app.md.
-// Vendored from grapes-id/clients/node/grapesid.js. Local change: finishLogin() also returns emailVerified.
+// Vendored from grapes-id/clients/node/grapesid.js. Local changes (all additive):
+//   - finishLogin() also returns emailVerified, accessToken, refreshToken, expiresIn
+//   - startLogin() asks for offline_access unless GRAPESID_OFFLINE_ACCESS=0 (the app must be registered with --refresh)
+//   - refreshTokens(refreshToken) and userinfo(accessToken) for GrapesCtx sync (the user's access token is forwarded to it)
 //
 // The app stays a "backend for frontend": the browser only holds the app's own session cookie. This module redirects to
 // GrapesID, exchanges the code, and verifies the ID token itself (RS256 against the issuer's JWKS).
@@ -13,6 +16,7 @@ const ISSUER = (process.env.GRAPESID_ISSUER || '').replace(/\/+$/, '')
 const CLIENT_ID = process.env.GRAPESID_CLIENT_ID || ''
 const CLIENT_SECRET = process.env.GRAPESID_CLIENT_SECRET || ''
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '')
+export const OFFLINE_ACCESS = process.env.GRAPESID_OFFLINE_ACCESS !== '0'
 
 export const ssoEnabled = !!ISSUER
 export const CALLBACK_PATH = '/api/auth/grapesid/callback'
@@ -96,7 +100,7 @@ export async function startLogin() {
     client_id: CLIENT_ID,
     response_type: 'code',
     redirect_uri: redirectUri(),
-    scope: 'openid profile email',
+    scope: OFFLINE_ACCESS ? 'openid profile email offline_access' : 'openid profile email',
     state,
     nonce,
     code_challenge: b64url(createHash('sha256').update(verifier).digest()),
@@ -133,7 +137,44 @@ export async function finishLogin({ code, state, cookieState }) {
     email: c.email ? String(c.email) : null,
     emailVerified: c.email_verified === true || c.email_verified === 'true',
     idToken: body.id_token,
+    accessToken: body.access_token ? String(body.access_token) : null,
+    refreshToken: body.refresh_token ? String(body.refresh_token) : null,
+    expiresIn: Number(body.expires_in) || 3600,
   }
+}
+
+const basic = () => `Basic ${Buffer.from(`${encodeURIComponent(CLIENT_ID)}:${encodeURIComponent(CLIENT_SECRET)}`).toString('base64')}`
+
+/**
+ * Exchange a refresh token for new tokens. Throws an Error with code 'invalid_grant' when the session is gone
+ * (signed out, revoked, expired): the person must sign in again. GrapesID may rotate the refresh token: store the new one.
+ */
+export async function refreshTokens(refreshToken) {
+  const { token_endpoint } = await config()
+  const r = await fetch(token_endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic() },
+    body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: String(refreshToken) }),
+    signal: AbortSignal.timeout(15_000),
+  })
+  const body = await r.json().catch(() => ({}))
+  if (!r.ok || !body.access_token) {
+    const e = new Error(`GrapesID refresh failed: ${body.error_description || body.error || `HTTP ${r.status}`}`)
+    e.code = body.error === 'invalid_grant' || r.status === 400 || r.status === 401 ? 'invalid_grant' : 'unavailable'
+    throw e
+  }
+  return { accessToken: String(body.access_token), refreshToken: body.refresh_token ? String(body.refresh_token) : refreshToken, expiresIn: Number(body.expires_in) || 3600 }
+}
+
+/** Ask GrapesID who an access token belongs to (null if the token is not valid). Throws on network trouble. */
+export async function userinfo(accessToken) {
+  const { userinfo_endpoint } = await config()
+  const r = await fetch(userinfo_endpoint, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(10_000) })
+  if (r.status === 401 || r.status === 403) return null
+  if (!r.ok) throw new Error(`GrapesID userinfo failed: HTTP ${r.status}`)
+  const c = await r.json()
+  if (!c.sub) return null
+  return { sub: String(c.sub), username: String(c.preferred_username || c.email || c.sub), name: c.name ? String(c.name) : null, email: c.email ? String(c.email) : null, emailVerified: c.email_verified === true || c.email_verified === 'true' }
 }
 
 /** URL that also ends the GrapesID session (single sign-out), then comes back to the app. */

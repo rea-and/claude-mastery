@@ -17,15 +17,17 @@ Environment=NODE_ENV=production
 Environment=HOST=127.0.0.1
 Environment=PORT=8791
 Environment=WEB_ROOT=__DIR__/dist
-# GRAPESID_*, PUBLIC_URL, SESSION_SECRET, ALLOWED_USERS, PORT: see .env.example
+Environment=DATA_DIR=__DIR__/data
+# GRAPESID_*, GRAPES_CTX_*, PUBLIC_URL, SESSION_SECRET, ALLOWED_USERS, PORT: see .env.example
 EnvironmentFile=-__DIR__/.env
 
-# Hardening: the server only reads its files; it writes nothing
+# Hardening: the server only writes its data directory (the encrypted session store)
 UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=read-only
+ReadWritePaths=__DIR__/data
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

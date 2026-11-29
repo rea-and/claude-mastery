@@ -75,7 +75,7 @@ if [[ -n "$GID" ]] && { (( ${#missing[@]} )) || [[ $SETUP == 1 ]]; }; then
   log "Registering the app with the local GrapesID ($GID)"
   # register-app keeps only the origin of the app URL, so the callback and logout URLs must carry the path explicitly
   reg() { (cd "$GID" && node scripts/register-app.mjs claude-mastery "https://$HOST" \
-            --callback "$URLPATH/api/auth/grapesid/callback" --logout-redirect "https://$HOST$URLPATH/" "$@"); }
+            --callback "$URLPATH/api/auth/grapesid/callback" --logout-redirect "https://$HOST$URLPATH/" --refresh "$@"); }
   OUTPUT="$(reg)" || die "GrapesID registration failed (see above)"
   # the client secret is only shown when the client is created; a client whose secret we don't have gets a new one
   if ! grep -q '^GRAPESID_CLIENT_SECRET=' <<<"$OUTPUT" && [[ -z "$(env_val GRAPESID_CLIENT_SECRET)" ]]; then
@@ -92,7 +92,7 @@ if (( ${#missing[@]} )); then
   cat >&2 <<MSG
 deploy: sign-in is required, but ${missing[*]} $( (( ${#missing[@]} > 1 )) && echo are || echo is ) empty in $ENV_FILE.
   1. On the GrapesID server (~/projects/grapes-id), or set GRAPESID_DIR so this script does it for you:
-       scripts/register-app.mjs claude-mastery https://$HOST --callback $URLPATH/api/auth/grapesid/callback --logout-redirect https://$HOST$URLPATH/
+       scripts/register-app.mjs claude-mastery https://$HOST --callback $URLPATH/api/auth/grapesid/callback --logout-redirect https://$HOST$URLPATH/ --refresh
   2. Paste the printed GRAPESID_ISSUER, GRAPESID_CLIENT_ID, GRAPESID_CLIENT_SECRET and PUBLIC_URL lines into $ENV_FILE
   3. Run this script again (add --no-pull to skip git pull)
 Nothing was changed.
@@ -100,6 +100,14 @@ MSG
   exit 1
 fi
 [[ "$(env_val PUBLIC_URL)" == "https://$HOST$URLPATH" ]] || echo "warning: PUBLIC_URL in .env is $(env_val PUBLIC_URL), expected https://$HOST$URLPATH" >&2
+# Cloud sync (GrapesCtx) is optional, but all three settings must go together
+ctx_set=0; for k in GRAPES_CTX_URL GRAPES_CTX_APP_ID GRAPES_CTX_APP_SECRET; do [[ -n "$(env_val $k)" ]] && ctx_set=$((ctx_set + 1)); done
+if (( ctx_set == 0 )); then
+  echo "note: GRAPES_CTX_* are empty in $ENV_FILE, so progress will NOT sync between devices. To enable sync, on the GrapesCtx server run" >&2
+  echo "      scripts/app.sh add claude-mastery   and paste the GRAPES_CTX_URL / _APP_ID / _APP_SECRET lines into $ENV_FILE" >&2
+elif (( ctx_set < 3 )); then die "GRAPES_CTX_URL, GRAPES_CTX_APP_ID and GRAPES_CTX_APP_SECRET must all be set in $ENV_FILE (or none of them)"; fi
+mkdir -p "$HERE/data"; chmod 700 "$HERE/data"
+
 if ! systemctl is-active --quiet "$SERVICE" && ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; then
   die "port $PORT is already in use by another program. Pick a free one: set PORT=... in $ENV_FILE"
 fi
@@ -175,6 +183,7 @@ if [[ "$HEALTH" != *'"auth":true'* ]]; then
   exit 1
 fi
 echo "Server is up ($AFTER): $HEALTH"
+[[ "$HEALTH" == *'"sync":true'* ]] || echo "note: cloud sync is off (GRAPES_CTX_* not configured)"; true
 
 log "Checking https://$HOST$URLPATH/ through Apache"
 LOGIN_REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 --resolve "$HOST:443:127.0.0.1" "https://$HOST$URLPATH/" || true)"
