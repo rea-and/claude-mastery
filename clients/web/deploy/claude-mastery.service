@@ -1,0 +1,37 @@
+# Template: clients/web/deploy.sh fills in __USER__, __DIR__ (the clients/web folder) and __NODE__ and installs it as
+# /etc/systemd/system/claude-mastery.service. Logs:  journalctl -u claude-mastery -f
+[Unit]
+Description=Claude Mastery web client (GrapesID sign-in)
+After=network.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__DIR__
+# Run node directly so the service needs no writable home directory
+ExecStart=__NODE__ server/index.js
+Restart=always
+RestartSec=5
+SyslogIdentifier=claude-mastery
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8791
+Environment=WEB_ROOT=__DIR__/dist
+# GRAPESID_*, PUBLIC_URL, SESSION_SECRET, ALLOWED_USERS, PORT: see .env.example
+EnvironmentFile=-__DIR__/.env
+
+# Hardening: the server only reads its files; it writes nothing
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

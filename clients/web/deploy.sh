@@ -1,51 +1,82 @@
 #!/usr/bin/env bash
-# Build and publish the Claude Mastery web client on the Ubuntu server, behind Apache, at
-# https://carlevato.net/claude-mastery/. Run it from the repository checkout ON THE SERVER:
+# Build and deploy the Claude Mastery web client on the Ubuntu server, behind Apache, at
+# https://carlevato.net/claude-mastery/ with GrapesID sign-in. Run it from the repository checkout ON THE SERVER:
 #
-#   clients/web/deploy.sh --setup        # first time: build, publish, install + enable the Apache conf snippet
-#   clients/web/deploy.sh                # updates: git pull, install deps if they changed, validate, build, publish
-#   clients/web/deploy.sh --no-pull      # rebuild and publish the current checkout
+#   clients/web/deploy.sh --setup        # first time: .env, build, systemd unit, Apache conf snippet, start
+#   clients/web/deploy.sh                # updates: git pull, install deps if they changed, validate, build, restart
+#   clients/web/deploy.sh --no-pull      # rebuild and restart the current checkout
 #
-# Options: --host <name> (default carlevato.net, www. is accepted too), --path <url-path> (default /claude-mastery).
-# Environment: WEBROOT (default /var/www/claude-mastery).
+# Options: --host <name> (default carlevato.net; www. is accepted too), --path <url-path> (default /claude-mastery).
 #
-# The app is static (progress lives in each browser's localStorage), so there is no service to run: Apache
-# serves the built folder through an Alias defined in /etc/apache2/conf-available/claude-mastery.conf.
-# Your existing carlevato.net site and its certbot HTTPS config are not modified.
+# The app runs as the systemd unit `claude-mastery` (override with CM_SERVICE) as the user who owns this checkout,
+# listening on 127.0.0.1:$PORT (default 8791; set PORT in clients/web/.env). It serves the built app only to people
+# signed in with GrapesID. Apache proxies $path to it through /etc/apache2/conf-available/claude-mastery.conf, so
+# your existing carlevato.net site and its certbot HTTPS config are not modified.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"   # clients/web
 ROOT="$(cd "$HERE/../.." && pwd -P)"
 cd "$ROOT"
 
-HOST="carlevato.net"; URLPATH="/claude-mastery"; WEBROOT="${WEBROOT:-/var/www/claude-mastery}"
-SETUP=0; PULL=1
+HOST="carlevato.net"; URLPATH="/claude-mastery"; SETUP=0; PULL=1
+SERVICE="${CM_SERVICE:-claude-mastery}"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --setup) SETUP=1 ;;
     --no-pull) PULL=0 ;;
     --host) HOST="${2:?--host needs a value}"; shift ;;
     --path) URLPATH="${2:?--path needs a value}"; shift ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) printf 'deploy: unknown option %s (see --help)\n' "$1" >&2; exit 2 ;;
   esac
   shift
 done
 URLPATH="/${URLPATH#/}"; URLPATH="${URLPATH%/}"
+UNIT="/etc/systemd/system/$SERVICE.service"
 CONF_NAME="claude-mastery"
 CONF="/etc/apache2/conf-available/$CONF_NAME.conf"
+ENV_FILE="$HERE/.env"
 
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'deploy: %s\n' "$*" >&2; exit 1; }
+env_val() { grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^["'\'']//' -e 's/["'\'']$//' || true; }
 
 # ---------------------------------------------------------------- preflight
 [[ "$(uname -s)" == Linux ]] || die "run this on the Ubuntu server, not on your laptop (preview locally with clients/web/build.sh --serve)"
 [[ $EUID -ne 0 ]] || die "run as the normal user that owns this checkout (it uses sudo where needed), not as root"
-for bin in git node npm curl rsync sudo apache2ctl; do command -v "$bin" >/dev/null || die "$bin is not installed"; done
+for bin in git node npm curl sudo systemctl apache2ctl openssl; do command -v "$bin" >/dev/null || die "$bin is not installed"; done
+NODE="$(command -v node)"
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 [[ "$NODE_MAJOR" -ge 20 ]] || die "Node 20+ is required (found $(node -v)). See https://github.com/nodesource/distributions"
-[[ "$WEBROOT" == /* && "$WEBROOT" != "/" ]] || die "WEBROOT must be an absolute path (got '$WEBROOT')"
-[[ -f "$CONF" || $SETUP == 1 ]] || die "the Apache conf isn't installed yet: run clients/web/deploy.sh --setup first"
+[[ -f "$UNIT" || $SETUP == 1 ]] || die "the $SERVICE service isn't installed yet: run clients/web/deploy.sh --setup first"
+
+# ---------------------------------------------------------------- .env (created on --setup; GrapesID settings required)
+if [[ ! -f "$ENV_FILE" ]]; then
+  [[ $SETUP == 1 ]] || die "$ENV_FILE is missing: run clients/web/deploy.sh --setup"
+  log "Creating $ENV_FILE"
+  sed -e "s#^PUBLIC_URL=.*#PUBLIC_URL=https://$HOST$URLPATH#" \
+      -e "s#^SESSION_SECRET=.*#SESSION_SECRET=$(openssl rand -base64 48 | tr -d '\n/+=' | cut -c1-48)#" \
+      "$HERE/.env.example" > "$ENV_FILE"
+fi
+chmod 600 "$ENV_FILE"
+PORT="$(env_val PORT)"; PORT="${PORT:-8791}"
+[[ "$PORT" =~ ^[0-9]+$ ]] || die "PORT in $ENV_FILE must be a number"
+missing=(); for k in GRAPESID_ISSUER GRAPESID_CLIENT_ID GRAPESID_CLIENT_SECRET PUBLIC_URL SESSION_SECRET; do [[ -n "$(env_val $k)" ]] || missing+=("$k"); done
+if (( ${#missing[@]} )); then
+  cat >&2 <<MSG
+deploy: sign-in is required, but ${missing[*]} $( (( ${#missing[@]} > 1 )) && echo are || echo is ) empty in $ENV_FILE.
+  1. On the GrapesID server (~/projects/grapes-id):
+       scripts/register-app.mjs claude-mastery https://$HOST$URLPATH
+  2. Paste the printed GRAPESID_ISSUER, GRAPESID_CLIENT_ID, GRAPESID_CLIENT_SECRET and PUBLIC_URL lines into $ENV_FILE
+  3. Run this script again (add --no-pull to skip git pull)
+Nothing was changed.
+MSG
+  exit 1
+fi
+[[ "$(env_val PUBLIC_URL)" == "https://$HOST$URLPATH" ]] || echo "warning: PUBLIC_URL in .env is $(env_val PUBLIC_URL), expected https://$HOST$URLPATH" >&2
+if ! systemctl is-active --quiet "$SERVICE" && ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q .; then
+  die "port $PORT is already in use by another program. Pick a free one: set PORT=... in $ENV_FILE"
+fi
 
 # ---------------------------------------------------------------- code
 if [[ $PULL == 1 ]]; then
@@ -65,52 +96,70 @@ if [[ "$LOCK_BEFORE" != "$(git hash-object package-lock.json)" || ! -d node_modu
   npm ci --no-audit --no-fund
 fi
 
-# ---------------------------------------------------------------- build (validates content first)
+# ---------------------------------------------------------------- build (validates content) + atomic swap
 log "Building the web client"
-STAGE="$(mktemp -d)"
-trap 'rm -rf "$STAGE"' EXIT
-OUT="$STAGE/www" "$HERE/build.sh"
-echo "$AFTER" > "$STAGE/www/VERSION"
+rm -rf "$HERE/dist.next"
+OUT="$HERE/dist.next" "$HERE/build.sh"
+echo "$AFTER" > "$HERE/dist.next/VERSION"
+rm -rf "$HERE/dist.prev"
+[[ -d "$HERE/dist" ]] && mv "$HERE/dist" "$HERE/dist.prev"
+mv "$HERE/dist.next" "$HERE/dist"
+rm -rf "$HERE/dist.prev"
 
-# ---------------------------------------------------------------- publish (atomic swap)
-log "Publishing to $WEBROOT"
-sudo mkdir -p "$(dirname "$WEBROOT")"
-sudo rm -rf "$WEBROOT.next" "$WEBROOT.prev"
-sudo rsync -a --delete --chmod=D755,F644 "$STAGE/www/" "$WEBROOT.next/"
-sudo chown -R root:root "$WEBROOT.next"
-[[ -d "$WEBROOT" ]] && sudo mv "$WEBROOT" "$WEBROOT.prev"
-sudo mv "$WEBROOT.next" "$WEBROOT"
-sudo rm -rf "$WEBROOT.prev"
+# ---------------------------------------------------------------- systemd unit
+log "Checking the systemd unit"
+RENDERED="$(mktemp)"; trap 'rm -f "$RENDERED"' EXIT
+sed -e "s#__USER__#$(id -un)#g" -e "s#__DIR__#$HERE#g" -e "s#__NODE__#$NODE#g" -e "s#^Environment=PORT=.*#Environment=PORT=$PORT#" \
+  "$HERE/deploy/claude-mastery.service" > "$RENDERED"
+if ! sudo cmp -s "$RENDERED" "$UNIT" 2>/dev/null; then
+  echo "Installing $UNIT"
+  sudo install -m 644 "$RENDERED" "$UNIT"
+  sudo systemctl daemon-reload
+  sudo systemctl enable "$SERVICE" >/dev/null
+else
+  echo "Up to date"
+fi
 
 # ---------------------------------------------------------------- Apache conf (installed on --setup, kept in sync after)
 HOST_REGEX="^(www\\.)?$(printf '%s' "$HOST" | sed -e 's/^www\.//' -e 's/\./\\./g')(:[0-9]+)?\$"   # ^(www\.)?carlevato\.net(:[0-9]+)?$
 HOST_REGEX_SED="$(printf '%s' "$HOST_REGEX" | sed 's/[\\&#]/\\&/g')"                                 # escaped for the sed replacement
-RENDERED="$STAGE/apache.conf"
-sed -e "s#__WEBROOT__#$WEBROOT#g" -e "s#__URLPATH__#$URLPATH#g" -e "s#__HOST_REGEX__#$HOST_REGEX_SED#g" \
+sed -e "s#__URLPATH__#$URLPATH#g" -e "s#__PORT__#$PORT#g" -e "s#__HOST_REGEX__#$HOST_REGEX_SED#g" \
   "$HERE/deploy/apache-claude-mastery.conf" > "$RENDERED"
 if ! sudo cmp -s "$RENDERED" "$CONF" 2>/dev/null; then
   log "Installing Apache conf $CONF"
   [[ -f "$CONF" ]] && sudo cp "$CONF" "$CONF.bak.$(date +%Y%m%d%H%M%S)"
   sudo install -m 644 "$RENDERED" "$CONF"
-  sudo a2enmod -q alias headers deflate >/dev/null
+  sudo a2enmod -q proxy proxy_http headers deflate >/dev/null
   sudo a2enconf -q "$CONF_NAME" >/dev/null
-  if ! sudo apache2ctl configtest; then
-    die "Apache config test failed; the conf was installed but Apache was NOT reloaded (fix it or: sudo a2disconf $CONF_NAME)"
-  fi
+  sudo apache2ctl configtest || die "Apache config test failed; the conf was installed but Apache was NOT reloaded (fix it or: sudo a2disconf $CONF_NAME)"
   sudo systemctl reload apache2
 fi
 
-# ---------------------------------------------------------------- health check
-log "Checking https://$HOST$URLPATH/"
-check() { curl -fsSL --max-time 10 "$@" 2>/dev/null | grep -q '<title>Claude Mastery</title>'; }
-if check --resolve "$HOST:443:127.0.0.1" "https://$HOST$URLPATH/"; then
-  echo "✓ Claude Mastery ($AFTER) is live at https://$HOST$URLPATH/"
-elif check -H "Host: $HOST" "http://127.0.0.1$URLPATH/"; then
-  echo "✓ Claude Mastery ($AFTER) is live at http://$HOST$URLPATH/"
-  echo "  (HTTPS didn't answer locally; if $HOST has no certificate yet: sudo certbot --apache -d $HOST)"
-else
-  echo "Published to $WEBROOT, but $URLPATH/ did not answer on this host. Check:" >&2
-  echo "  - sudo apache2ctl -S        (is $HOST served by this Apache?)" >&2
-  echo "  - sudo tail -n 30 /var/log/apache2/error.log" >&2
+# ---------------------------------------------------------------- restart + health checks
+log "Restarting $SERVICE"
+sudo systemctl restart "$SERVICE"
+for _ in $(seq 1 30); do
+  HEALTH="$(curl -fsS "http://127.0.0.1:$PORT$URLPATH/api/health" 2>/dev/null || true)"
+  [[ "$HEALTH" == *'"app":"claude-mastery"'* ]] && break
+  sleep 1
+done
+if [[ "$HEALTH" != *'"auth":true'* ]]; then
+  echo "Claude Mastery did not become healthy (with sign-in enabled) within 30 seconds. Recent logs:" >&2
+  sudo journalctl -u "$SERVICE" -n 30 --no-pager 2>/dev/null || true
   exit 1
 fi
+echo "Server is up ($AFTER): $HEALTH"
+
+log "Checking https://$HOST$URLPATH/ through Apache"
+LOGIN_REDIRECT="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 10 --resolve "$HOST:443:127.0.0.1" "https://$HOST$URLPATH/" || true)"
+if [[ "$LOGIN_REDIRECT" == "302 "*"$URLPATH/login" ]]; then
+  echo "✓ Claude Mastery ($AFTER) is live at https://$HOST$URLPATH/ (anonymous visitors are sent to sign-in)"
+else
+  echo "The service is running, but https://$HOST$URLPATH/ answered: '$LOGIN_REDIRECT' (expected a 302 to $URLPATH/login). Check:" >&2
+  echo "  - sudo apache2ctl -S             (is $HOST served by this Apache, with HTTPS?)" >&2
+  echo "  - sudo tail -n 30 /var/log/apache2/error.log" >&2
+  echo "  - if $HOST has no certificate yet: sudo certbot --apache -d $HOST" >&2
+  exit 1
+fi
+[[ $SETUP == 1 ]] && echo "Open https://$HOST$URLPATH/ and sign in with your GrapesID account."
+exit 0

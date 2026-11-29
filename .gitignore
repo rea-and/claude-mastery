@@ -12,3 +12,6 @@ content/exams/_*.txt
 
 # local Claude Code settings
 .claude/settings.local.json
+
+# web server secrets
+clients/web/.env

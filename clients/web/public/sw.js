@@ -1,7 +1,9 @@
 /* Claude Mastery web client: offline support.
  * - Content-hashed files (lessons/<id>.<hash>.js, search.<hash>.js) and vendor/icons: cache-first (immutable).
  * - Everything else (index.html, content.js, app.js, app.css, manifest): network-first, cached copy when offline.
- * Unreferenced old lesson versions are pruned whenever a fresh content.js is fetched. */
+ * Unreferenced old lesson versions are pruned whenever a fresh content.js is fetched.
+ * The app requires a GrapesID session: an expired session makes navigations redirect to the sign-in page
+ * (the redirect is passed through untouched); signing out deletes this cache. */
 const CACHE = 'claude-mastery-v1';
 const IMMUTABLE = /\/(lessons\/[^/]+\.[0-9a-f]{10}\.js|search\.[0-9a-f]{10}\.js|vendor\/.+|icons\/.+)$/;
 
@@ -15,7 +17,9 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  // never touch API calls (session checks, sign-in/out) or the sign-in page
+  if (req.method !== 'GET' || url.origin !== location.origin || /\/(api\/|login(\.html|\.js)?$)/.test(url.pathname)) return;
   event.respondWith(IMMUTABLE.test(new URL(req.url).pathname) ? cacheFirst(req) : networkFirst(req));
 });
 
