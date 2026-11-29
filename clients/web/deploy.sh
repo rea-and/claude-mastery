@@ -101,10 +101,38 @@ MSG
 fi
 [[ "$(env_val PUBLIC_URL)" == "https://$HOST$URLPATH" ]] || echo "warning: PUBLIC_URL in .env is $(env_val PUBLIC_URL), expected https://$HOST$URLPATH" >&2
 # Cloud sync (GrapesCtx) is optional, but all three settings must go together
-ctx_set=0; for k in GRAPES_CTX_URL GRAPES_CTX_APP_ID GRAPES_CTX_APP_SECRET; do [[ -n "$(env_val $k)" ]] && ctx_set=$((ctx_set + 1)); done
+# (explicit `if`: a function ending in a failing `[[ ]] &&` would return 1 and abort the script under set -e)
+count_ctx() { ctx_set=0; local k; for k in GRAPES_CTX_URL GRAPES_CTX_APP_ID GRAPES_CTX_APP_SECRET; do if [[ -n "$(env_val $k)" ]]; then ctx_set=$((ctx_set + 1)); fi; done; }
+count_ctx
+# CTX-REGISTER-BEGIN
+# If GrapesCtx runs on this machine and sync isn't configured yet, register the app with it and fill in .env.
+# GRAPES_CTX_DIR overrides the location (default: ~/projects/grapes-apps-ctx, then a sibling checkout ../grapes-apps-ctx).
+if (( ctx_set == 0 )); then
+  CTX_DIR=""
+  for d in "${GRAPES_CTX_DIR:-}" "$HOME/projects/grapes-apps-ctx" "$ROOT/../grapes-apps-ctx"; do
+    [[ -n "$d" && -f "$d/scripts/app.sh" ]] && { CTX_DIR="$(cd "$d" && pwd -P)"; break; }
+  done
+  if [[ -n "$CTX_DIR" ]]; then
+    log "Registering the app with the local GrapesCtx ($CTX_DIR)"
+    # the secret is only shown when the app is registered; one we don't have is replaced by a new one (rotate)
+    if OUTPUT="$(cd "$CTX_DIR" && scripts/app.sh add claude-mastery 2>&1)"; then :
+    elif grep -q 'already registered' <<<"$OUTPUT"; then
+      OUTPUT="$(cd "$CTX_DIR" && scripts/app.sh rotate claude-mastery 2>&1)" || die "GrapesCtx secret rotation failed: $OUTPUT"
+      ctx_domain="$(grep -E '^GRAPES_CTX_DOMAIN=' "$CTX_DIR/.env" 2>/dev/null | tail -n1 | cut -d= -f2- || true)"
+      OUTPUT="GRAPES_CTX_URL=https://${ctx_domain:-ctx.carlevato.net}"$'\n'"GRAPES_CTX_APP_ID=claude-mastery"$'\n'"$OUTPUT"
+    else die "GrapesCtx registration failed: $OUTPUT"; fi
+    for k in GRAPES_CTX_URL GRAPES_CTX_APP_ID GRAPES_CTX_APP_SECRET; do
+      v="$(grep "^$k=" <<<"$OUTPUT" | tail -n1 | cut -d= -f2- || true)"
+      [[ -z "$v" ]] || set_env "$k" "$v"
+    done
+    count_ctx
+  fi
+fi
+# CTX-REGISTER-END
 if (( ctx_set == 0 )); then
   echo "note: GRAPES_CTX_* are empty in $ENV_FILE, so progress will NOT sync between devices. To enable sync, on the GrapesCtx server run" >&2
   echo "      scripts/app.sh add claude-mastery   and paste the GRAPES_CTX_URL / _APP_ID / _APP_SECRET lines into $ENV_FILE" >&2
+  echo "      (or set GRAPES_CTX_DIR to its checkout on this machine and run this script again)" >&2
 elif (( ctx_set < 3 )); then die "GRAPES_CTX_URL, GRAPES_CTX_APP_ID and GRAPES_CTX_APP_SECRET must all be set in $ENV_FILE (or none of them)"; fi
 mkdir -p "$HERE/data"; chmod 700 "$HERE/data"
 
