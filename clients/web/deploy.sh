@@ -61,12 +61,38 @@ fi
 chmod 600 "$ENV_FILE"
 PORT="$(env_val PORT)"; PORT="${PORT:-8791}"
 [[ "$PORT" =~ ^[0-9]+$ ]] || die "PORT in $ENV_FILE must be a number"
-missing=(); for k in GRAPESID_ISSUER GRAPESID_CLIENT_ID GRAPESID_CLIENT_SECRET PUBLIC_URL SESSION_SECRET; do [[ -n "$(env_val $k)" ]] || missing+=("$k"); done
+missing=(); find_missing() { missing=(); for k in GRAPESID_ISSUER GRAPESID_CLIENT_ID GRAPESID_CLIENT_SECRET PUBLIC_URL SESSION_SECRET; do [[ -n "$(env_val $k)" ]] || missing+=("$k"); done; }
+set_env() { local tmp; tmp="$(mktemp)"; { grep -v "^$1=" "$ENV_FILE" || true; printf '%s=%s\n' "$1" "$2"; } > "$tmp"; cat "$tmp" > "$ENV_FILE"; rm -f "$tmp"; }
+find_missing
+
+# If GrapesID runs on this machine, register the app with it (idempotent: also fixes redirect URIs) and fill in .env.
+# GRAPESID_DIR overrides the location (default: ~/projects/grapes-id, then a sibling checkout ../grapes-id).
+GID=""
+for d in "${GRAPESID_DIR:-}" "$HOME/projects/grapes-id" "$ROOT/../grapes-id"; do
+  [[ -n "$d" && -f "$d/scripts/register-app.mjs" ]] && { GID="$(cd "$d" && pwd -P)"; break; }
+done
+if [[ -n "$GID" ]] && { (( ${#missing[@]} )) || [[ $SETUP == 1 ]]; }; then
+  log "Registering the app with the local GrapesID ($GID)"
+  # register-app keeps only the origin of the app URL, so the callback and logout URLs must carry the path explicitly
+  reg() { (cd "$GID" && node scripts/register-app.mjs claude-mastery "https://$HOST" \
+            --callback "$URLPATH/api/auth/grapesid/callback" --logout-redirect "https://$HOST$URLPATH/" "$@"); }
+  OUTPUT="$(reg)" || die "GrapesID registration failed (see above)"
+  # the client secret is only shown when the client is created; a client whose secret we don't have gets a new one
+  if ! grep -q '^GRAPESID_CLIENT_SECRET=' <<<"$OUTPUT" && [[ -z "$(env_val GRAPESID_CLIENT_SECRET)" ]]; then
+    OUTPUT="$(reg --rotate-secret)" || die "GrapesID secret rotation failed"
+  fi
+  for k in GRAPESID_ISSUER GRAPESID_CLIENT_ID GRAPESID_CLIENT_SECRET; do
+    v="$(grep "^$k=" <<<"$OUTPUT" | tail -n1 | cut -d= -f2- || true)"
+    [[ -z "$v" ]] || set_env "$k" "$v"
+  done
+  set_env PUBLIC_URL "https://$HOST$URLPATH"
+  find_missing
+fi
 if (( ${#missing[@]} )); then
   cat >&2 <<MSG
 deploy: sign-in is required, but ${missing[*]} $( (( ${#missing[@]} > 1 )) && echo are || echo is ) empty in $ENV_FILE.
-  1. On the GrapesID server (~/projects/grapes-id):
-       scripts/register-app.mjs claude-mastery https://$HOST$URLPATH
+  1. On the GrapesID server (~/projects/grapes-id), or set GRAPESID_DIR so this script does it for you:
+       scripts/register-app.mjs claude-mastery https://$HOST --callback $URLPATH/api/auth/grapesid/callback --logout-redirect https://$HOST$URLPATH/
   2. Paste the printed GRAPESID_ISSUER, GRAPESID_CLIENT_ID, GRAPESID_CLIENT_SECRET and PUBLIC_URL lines into $ENV_FILE
   3. Run this script again (add --no-pull to skip git pull)
 Nothing was changed.
