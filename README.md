@@ -12,7 +12,7 @@ It comes as two clients with identical content and UI:
 | Client | What | Where progress is stored |
 |---|---|---|
 | **macOS app** (`clients/mac`) | Native AppKit + WKWebView app | `~/Library/Application Support/Claude Mastery/state.json` |
-| **Web app** (`clients/web`) | Static, responsive site for desktop and mobile, installable as a PWA, served at https://carlevato.net/claude-mastery/ | Browser localStorage |
+| **Web app** (`clients/web`) | Static, responsive site for desktop and mobile, installable as a PWA, works offline, served at https://carlevato.net/claude-mastery/ | Browser localStorage |
 
 Progress can be moved between clients with **Settings → Export / Import**.
 
@@ -38,6 +38,8 @@ No topic is taught twice: `content/syllabus.json` assigns each topic to exactly 
 - **Progress tracking**: completion, module rings, streak, 18-week activity heatmap
 - A quiz in every lesson; **flashcards** with spaced repetition, unlocked as you complete lessons
 - **Certification centre**: lessons tagged to exam domains, per-domain coverage, a readiness score, timed mock exams weighted by domain, quick quizzes, domain drills, weak-spot retry, exam history
+- Fast on mobile: lessons, search index and diagram library load on demand; a service worker caches what you open (or everything, from Settings) for offline study
+- Progress survives content updates: quiz answers and flashcard schedules are keyed by content-derived IDs, and highlights whose text changed are kept and flagged as detached
 - ⌘K full-text search over lessons and your highlights; light, dark and auto themes; adjustable text size
 
 ## Build & run
@@ -74,8 +76,8 @@ The script pulls (fast-forward only), installs dependencies when the lockfile ch
 | Path | Purpose |
 |---|---|
 | `content/` | **Shared course content**: `syllabus.json`, lessons (`<module>/NN-<lesson>.md`), `exams/<CERT>.json`, `certs.json`, `AUTHORING.md` (the authoring spec) |
-| `core/ui/` | **Shared UI** used by both clients (`index.html`, `app.css`, `app.js`) |
-| `core/tools/` | `build.mjs` (content + UI → static bundle), `validate.mjs`, `bias.mjs` (quiz answer-length bias), `snap.swift` (offscreen UI snapshots) |
+| `core/ui/` | **Shared UI** used by both clients: `index.html`, `app.css`, and `src/` (ES modules bundled into `app.js` by esbuild) |
+| `core/tools/` | `build.mjs` (content + UI → static bundle with lazily loaded, content-hashed lesson files), `validate.mjs`, `bias.mjs` (quiz answer-length bias), `snap.swift` (offscreen UI snapshots) |
 | `clients/mac/` | `main.swift` (native shell: persistence, clipboard, export/import, menus), `make-icon.swift`, `build.sh` |
 | `clients/web/` | `build.sh`, `deploy.sh`, `deploy/apache-claude-mastery.conf`, `public/` (PWA manifest, icons) |
 

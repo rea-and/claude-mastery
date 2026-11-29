@@ -12,9 +12,10 @@ Claude Mastery is a course app (≈104 lessons, flashcards, practice exams for t
 ## Commands
 
 ```sh
-npm ci                                   # once (marked, highlight.js, mermaid, gray-matter)
+npm ci                                   # once (marked, highlight.js, mermaid, gray-matter, esbuild)
 npm run validate                         # validate every lesson + exam bank (also `npm test`)
 node core/tools/validate.mjs content/m07-cc-extending/03-cc-hooks.md   # validate specific files
+node core/tools/build.mjs /tmp/out        # build the shared bundle only (fails on content/JS errors)
 npm run bias                             # answer-length bias report for quizzes/exam banks
 clients/web/build.sh                     # → clients/web/dist (static)
 clients/web/build.sh --serve [port]      # preview at http://localhost:8080/claude-mastery/
@@ -26,15 +27,19 @@ There is no unit-test suite; `validate.mjs` is the correctness gate (both build 
 
 ## Architecture
 
-**One build, two shells.** `core/tools/build.mjs <out> [--extra dir]` compiles `content/` (markdown → HTML with marked + highlight.js at build time), writes `content.js` (`window.COURSE = {syllabus, certs, lessons, exams, flashcards}`), copies the shared UI from `core/ui/` and vendor assets (mermaid, hljs themes) into `<out>`. The mac build bundles that folder into `Contents/Resources/web`; the web build adds `clients/web/public` (PWA manifest, icons). Never put client-specific code in `content/`; keep client differences inside `core/ui/app.js` behind the platform check.
+**One build, two shells.** `core/tools/build.mjs <out> [--extra dir]` compiles `content/` (markdown → HTML with marked + highlight.js at build time), bundles the UI (`core/ui/src/*.js` ES modules → one classic-script `app.js` via esbuild, so it also runs from `file://` in the mac shell), copies `core/ui/{index.html,app.css}` and vendor assets, and writes:
+- `content.js`: `window.COURSE` = syllabus, certs, lesson *metadata* (incl. quiz items), exam banks, flashcards (~1 MB);
+- `lessons/<id>.<hash>.js`: one file per lesson calling `window.__lesson(id, {html, toc})`, loaded on demand (`course.js: lessonBody`);
+- `search.<hash>.js`: `window.__search([[id, text]…])`, loaded on first search.
+Hashed files are immutable (Apache caches them for a year; the web service worker caches them cache-first and prunes unreferenced ones). The mac build bundles the output folder into `Contents/Resources/web`; the web build adds `clients/web/public` (PWA manifest, icons, `sw.js`). Never put client-specific code in `content/`.
 
-**Platform abstraction lives in `core/ui/app.js`.** The mac shell injects a `window.webkit.messageHandlers.bridge` handler and `window.__SAVED_STATE__` (from `~/Library/Application Support/Claude Mastery/state.json`). `bridge(type, payload)` returns false on the web, which then falls back to localStorage, Blob downloads, file input and the Clipboard API. Bridge message types: `save`, `copy`, `export`, `import` (handled in `clients/mac/main.swift`, which calls back `window.__importState`). `<html>` gets `is-mac`/`is-web` and `is-touch` classes; mobile layout is the `@media (max-width: 860px)` block at the end of `core/ui/app.css`. The mac shell also accepts `--route=#/…` and `--eval=<js>` for testing.
+**Platform abstraction** (`core/ui/src/platform.js`). The mac shell injects a `window.webkit.messageHandlers.bridge` handler and `window.__SAVED_STATE__` (from `~/Library/Application Support/Claude Mastery/state.json`). `bridge(type, payload)` returns false on the web, which falls back to localStorage, Blob downloads, file input and the Clipboard API. Bridge message types: `save`, `copy`, `export`, `import` (handled in `clients/mac/main.swift`, which calls back `window.__importState`). `<html>` gets `is-mac`/`is-web` and `is-touch` classes; mobile layout is the `@media (max-width: 860px)` block at the end of `core/ui/app.css`. Layout lives in CSS classes; the only inline styles left are data-driven CSS variables (`--c`, bar widths). The mac shell accepts `--route=#/…` and `--eval=<js>` for testing.
 
-**app.js** is a dependency-free hash-router SPA (`#/`, `#/lesson/<id>?hl=|q=|sec=`, `#/module/<id>`, `#/certs`, `#/cert/<CERT>`, `#/exam/<CERT>/<full|quick|domain|missed>[/<domain>]`, `#/review`, `#/highlights`, `#/settings`). All user state is one JSON object (`state`: completed, highlights, notes, quiz answers, SM-2 card schedule, exam history, activity, settings) saved via `save()`. Things that are easy to break:
-- **Highlights** are stored as text offsets + 40-char prefix/suffix over the lesson's text nodes, *excluding* `.quiz, .flashcards, .diagram, figcaption` (`SKIP`). Changing which elements are rendered/skipped in lesson HTML shifts offsets; `locate()` re-anchors by quote matching.
-- **Quiz/exam options are shuffled deterministically** per question (`shuffleQ`, seeded by question text) and stored answers use the displayed index. Editing a question's text changes its shuffle and invalidates a stored answer for it.
-- Quiz IDs are `<lessonId>#q<n>` in order of appearance across all quiz blocks in a lesson; flashcard IDs `<lessonId>#<n>`.
-- Mermaid is lazy-loaded (`loadMermaid()`) only when a lesson has diagrams.
+**UI modules** (`core/ui/src`): `main.js` (boot, view registration, global keys) · `router.js` (hash routes `#/`, `#/lesson/<id>?hl=|q=|sec=`, `#/module/<id>`, `#/certs`, `#/cert/<CERT>`, `#/exam/<CERT>/<full|quick|domain|missed>[/<domain>]`, `#/review`, `#/highlights`, `#/settings`; `current.token` lets async views detect navigation) · `state.js` (single persisted `state` object, schema `version` + migrations) · `course.js` (index, lazy loaders, `shuffleQ`) · `highlights.js` (engine + toolbar) · `widgets.js` (quiz/flashcards/copy) · `views/*`. Things that are easy to break:
+- **Stable IDs.** Quiz questions and flashcards get content-derived ids at build time (`<lesson>#q<sha1(question)[:8]>`, `<lesson>#c<sha1(front)[:8]>`, or an explicit `"id"` in the JSON). Stored answers/SRS schedules are keyed by these. Rewording a question gives it a new id (its old answer is dropped); add `"id"` with the old value to keep it. State v1 used positional ids; `state.js: migrate()` maps them.
+- **Highlights** are text offsets + quote + 40-char prefix/suffix over the lesson's text nodes, *excluding* `.quiz, .flashcards, .diagram, figcaption` (`SKIP`). `locate()` re-anchors by quote and self-heals offsets; unresolvable ones get `detached: true` (shown in the lesson and on the highlights page, never deleted automatically).
+- **Quiz/exam options are shuffled deterministically** per question (`shuffleQ`, seeded by question text); stored answers use the displayed index.
+- Mermaid is lazy-loaded (`loadMermaid()`) only when a lesson has diagrams. Mock exams use `examItems`/`examMinutes` from `content/certs.json`.
 
 ## Content
 
