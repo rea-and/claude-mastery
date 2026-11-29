@@ -62,7 +62,7 @@ export async function syncOnce({ request, read, apply, meta, now = Date.now }) {
     if (put.status === 412) continue; // someone else wrote in between: re-read and merge again
     throw fail(put);
   }
-  throw new SyncError('conflict', 'Too many concurrent changes; will retry');
+  throw new SyncError('conflict', 'Uploads keep being refused (HTTP 412). Another device may be syncing; if this persists, a proxy in between may be altering ETags. Will retry');
 }
 
 export { snapshot };

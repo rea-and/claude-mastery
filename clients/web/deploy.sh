@@ -193,7 +193,7 @@ if ! sudo cmp -s "$RENDERED" "$CONF" 2>/dev/null; then
   log "Installing Apache conf $CONF"
   [[ -f "$CONF" ]] && sudo cp "$CONF" "$CONF.bak.$(date +%Y%m%d%H%M%S)"
   sudo install -m 644 "$RENDERED" "$CONF"
-  sudo a2enmod -q proxy proxy_http headers deflate >/dev/null
+  sudo a2enmod -q proxy proxy_http headers deflate setenvif >/dev/null
   sudo a2enconf -q "$CONF_NAME" >/dev/null
   sudo apache2ctl configtest || die "Apache config test failed; the conf was installed but Apache was NOT reloaded (fix it or: sudo a2disconf $CONF_NAME)"
   sudo systemctl reload apache2

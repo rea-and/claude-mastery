@@ -10,6 +10,10 @@
 // which identifies the person from it, so one person can only ever reach their own space.
 import { createHash } from 'node:crypto';
 
+/** Proxies (Apache's mod_deflate, CDNs) may rewrite an ETag they pass on: "abc" -> "abc-gzip" or W/"abc". A conditional
+ *  request that carries such a tag must still match the ETag GrapesCtx issued, so map it back before forwarding. */
+export const normalizeEtag = v => String(v).replace(/^W\//, '').replace(/-(gzip|br|deflate)"$/, '"');
+
 const MAX_BODY = 4 * 1024 * 1024; // GrapesCtx's default quota is 5 MB per person
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
@@ -122,7 +126,7 @@ export function createSync({ ctx, grapesid, sessions, allowed, readSession, cook
         return send(res, 200, { used_bytes: body.used_bytes ?? 0, quota_bytes: body.quota_bytes ?? 0, file: f ? { size: f.size, modified: f.modified } : null });
       }
       if (m === 'GET') {
-        const cond = req.headers['if-none-match'] ? { 'If-None-Match': req.headers['if-none-match'] } : {};
+        const cond = req.headers['if-none-match'] ? { 'If-None-Match': normalizeEtag(req.headers['if-none-match']) } : {};
         const r = await withToken(a, t => ctx.get(t, cond));
         if (r.status === 200) return send(res, 200, r.text, { ...JSON_HEADERS, ...etagHeader(r) });
         if (r.status === 304) { res.writeHead(304, { ...etagHeader(r), 'Cache-Control': 'no-store' }); return res.end(); }
@@ -140,8 +144,8 @@ export function createSync({ ctx, grapesid, sessions, allowed, readSession, cook
       const doc = safeJson(text);
       if (!doc || doc.app !== 'claude-mastery' || typeof doc.v !== 'number' || typeof doc.data !== 'object' || !doc.data) return send(res, 400, { error: 'bad_document' });
       const cond = {};
-      if (req.headers['if-match']) cond['If-Match'] = req.headers['if-match'];
-      if (req.headers['if-none-match']) cond['If-None-Match'] = req.headers['if-none-match'];
+      if (req.headers['if-match']) cond['If-Match'] = normalizeEtag(req.headers['if-match']);
+      if (req.headers['if-none-match']) cond['If-None-Match'] = normalizeEtag(req.headers['if-none-match']);
       const r = await withToken(a, t => ctx.put(t, text, cond));
       if (r.status === 200 || r.status === 201) return send(res, r.status, { ok: true }, etagHeader(r));
       return fail(res, r);

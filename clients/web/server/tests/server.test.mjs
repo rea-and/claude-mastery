@@ -58,6 +58,15 @@ for (const kind of kinds) describe(`web server + GrapesID + GrapesCtx (${kind})`
     assert.equal(stale.status, 412);
   });
 
+  test('an ETag rewritten by a proxy (…-gzip, W/…) still matches: sync survives Apache compression', async () => {
+    for (const rewrite of [e => `${e.slice(0, -1)}-gzip"`, e => `W/${e}`]) {
+      const etag = (await web.sync('GET')).headers.get('etag');
+      assert.equal((await web.sync('GET', { headers: { 'If-None-Match': rewrite(etag) } })).status, 304);
+      const put = await web.sync('PUT', { headers: { 'If-Match': rewrite(etag) }, body: doc({ completed: { a: 1, b: 2, [`r${Math.random()}`]: 1 } }) });
+      assert.equal(put.status, 200, 'a rewritten validator must not cause a spurious 412');
+    }
+  });
+
   test('CSRF: state-changing calls need our header and our origin', async () => {
     const noHeader = await web.req('/api/sync', { method: 'PUT', body: doc(), headers: { Origin: new URL(srv.base).origin } });
     assert.equal(noHeader.status, 403);
