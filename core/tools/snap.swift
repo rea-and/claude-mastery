@@ -17,7 +17,10 @@ final class D: NSObject, WKNavigationDelegate {
     override init() {
         let cfg = WKWebViewConfiguration()
         cfg.websiteDataStore = .nonPersistent()
-        cfg.userContentController.addUserScript(WKUserScript(source: "window.__SAVED_STATE__=null; location.hash=\(String(data: try! JSONSerialization.data(withJSONObject: [route]), encoding: .utf8)!)[0];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // SNAP_WAIT=<seconds> waits that long after the script before the snapshot (default 2)
+        // SNAP_STATE=<file.json> starts the app with that saved state (for screenshots with realistic progress)
+        let seed = ProcessInfo.processInfo.environment["SNAP_STATE"].flatMap { try? String(contentsOfFile: $0, encoding: .utf8) } ?? "null"
+        cfg.userContentController.addUserScript(WKUserScript(source: "window.__SAVED_STATE__=\(seed); location.hash=\(String(data: try! JSONSerialization.data(withJSONObject: [route]), encoding: .utf8)!)[0];", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         wv = WKWebView(frame: NSRect(x: 0, y: 0, width: w, height: h), configuration: cfg)
         win = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: w, height: h), styleMask: [.borderless], backing: .buffered, defer: false)
         super.init()
@@ -31,7 +34,7 @@ final class D: NSObject, WKNavigationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             webView.evaluateJavaScript(js.isEmpty ? "0" : js) { _, err in
                 if let err = err { print("JS error:", err) }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + (Double(ProcessInfo.processInfo.environment["SNAP_WAIT"] ?? "") ?? 2.0)) {
                     webView.evaluateJavaScript(resultJS) { res, err in
                         print("RESULT:", res ?? "nil", err.map { "\($0)" } ?? "")
                         webView.takeSnapshot(with: nil) { img, _ in
