@@ -2,6 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Git identity (important)
+
+All commits in this repo are authored as **Andrea Carlevato <andrea.carlevato+github@gmail.com>** (GitHub account `rea-and`). Never add `Co-Authored-By`, `Claude-Session` or any other Claude/Anthropic attribution to commit messages or PR descriptions, and do not override the author. `andrea.carlevato@gmail.com` is linked to a different GitHub account (`rea-and-zz`): a commit with it shows up as a foreign contributor. `.githooks/` enforces this (rejects other author emails, strips Claude trailers); `npm ci` and `clients/web/deploy.sh` enable it with `git config core.hooksPath .githooks`, and `.claude/settings.json` turns off Claude Code's attribution. Before the first commit in a fresh clone, make sure `git config user.email` is the address above.
+
 ## What this is
 
 Claude Mastery is a course app (≈104 lessons, flashcards, practice exams for the four Claude certifications) shipped as two clients that share **all** content and **all** UI code:

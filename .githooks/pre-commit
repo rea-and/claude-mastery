@@ -1,0 +1,17 @@
+#!/bin/sh
+# Claude Mastery commit guard: every commit in this repo must be authored as rea-and.
+# GitHub attributes commits by email, and a different email shows up as a different contributor
+# (andrea.carlevato@gmail.com belongs to the rea-and-zz account). Enabled by `npm ci` and deploy.sh
+# (git config core.hooksPath .githooks).
+ident="$(git var GIT_AUTHOR_IDENT 2>/dev/null)"
+email="$(printf '%s' "$ident" | sed -n 's/.*<\(.*\)>.*/\1/p')"
+case "$email" in
+  andrea.carlevato+github@gmail.com|69388761+rea-and@users.noreply.github.com) exit 0 ;;
+esac
+cat >&2 <<MSG
+commit blocked: the author email is "$email", which GitHub does not attribute to rea-and.
+Fix it for this repository, then commit again:
+  git config user.name  "Andrea Carlevato"
+  git config user.email "andrea.carlevato+github@gmail.com"
+MSG
+exit 1

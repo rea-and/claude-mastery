@@ -1,0 +1,9 @@
+#!/bin/sh
+# Claude Mastery commit guard: removes Claude / Anthropic attribution trailers from the commit message.
+# GitHub lists a Co-Authored-By trailer's person as a contributor, and this repo is meant to show only rea-and.
+# Human co-authors are left alone. (Claude Code's `attribution` setting is prompt-based; this is the deterministic part.)
+tmp="$(mktemp)" || exit 0
+grep -viE '^co-authored-by:.*(claude|anthropic)|^claude-session:' "$1" > "$tmp"
+cat "$tmp" > "$1"
+rm -f "$tmp"
+exit 0

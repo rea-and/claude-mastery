@@ -9,7 +9,8 @@
     "serve:web": "clients/web/build.sh --serve",
     "build:mac": "clients/mac/build.sh",
     "test": "node core/tools/validate.mjs && node --test",
-    "e2e": "clients/web/build.sh && node clients/web/server/tests/e2e-ui.mjs"
+    "e2e": "clients/web/build.sh && node clients/web/server/tests/e2e-ui.mjs",
+    "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
   },
   "type": "module",
   "dependencies": {

@@ -141,6 +141,8 @@ if ! systemctl is-active --quiet "$SERVICE" && ss -ltnH "sport = :$PORT" 2>/dev/
 fi
 
 # ---------------------------------------------------------------- code
+# commit guard (rejects non-rea-and author emails, strips Claude trailers): active for anything committed from this checkout
+git config core.hooksPath .githooks
 if [[ $PULL == 1 ]]; then
   [[ -z "$(git status --porcelain --untracked-files=no)" ]] || die "the working tree has local changes; commit or stash them first"
   log "Pulling latest changes"
