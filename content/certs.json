@@ -1,57 +1,178 @@
 [
   {
-    "id": "CCAO-F", "name": "Claude Certified Associate — Foundations", "short": "Associate", "color": "#4CAF7A",
+    "id": "CCAO-F",
+    "name": "Claude Certified Associate — Foundations",
+    "short": "Associate",
+    "color": "#4CAF7A",
     "audience": "Professionals who use Claude as a productivity tool (no coding required).",
-    "format": "~60 questions · 120 min · scaled 720/1000 to pass",
+    "format": "70 items (60 scored) from Dec 7 2026 · 120 min · scaled 720/1000",
     "domains": [
-      {"key": "fundamentals", "name": "AI & Claude fundamentals"},
-      {"key": "prompting", "name": "Prompting & communication"},
-      {"key": "products", "name": "Product & feature selection"},
-      {"key": "workflows", "name": "Workflows & integration"},
-      {"key": "evaluation", "name": "Evaluating outputs"},
-      {"key": "responsible-use", "name": "Responsible & safe use"},
-      {"key": "troubleshooting", "name": "Troubleshooting & optimization"}
-    ]
+      {
+        "key": "fundamentals",
+        "name": "AI & Claude fundamentals"
+      },
+      {
+        "key": "prompting",
+        "name": "Prompting & communication"
+      },
+      {
+        "key": "products",
+        "name": "Product & feature selection"
+      },
+      {
+        "key": "workflows",
+        "name": "Workflows & integration"
+      },
+      {
+        "key": "evaluation",
+        "name": "Evaluating outputs"
+      },
+      {
+        "key": "responsible-use",
+        "name": "Responsible & safe use"
+      },
+      {
+        "key": "troubleshooting",
+        "name": "Troubleshooting & optimization"
+      }
+    ],
+    "examItems": 70,
+    "examMinutes": 120
   },
   {
-    "id": "CCDV-F", "name": "Claude Certified Developer — Foundations", "short": "Developer", "color": "#4C8DF6",
+    "id": "CCDV-F",
+    "name": "Claude Certified Developer — Foundations",
+    "short": "Developer",
+    "color": "#4C8DF6",
     "audience": "Engineers building applications with the Claude API, tool use and agents.",
     "format": "70 items (60 scored) from Dec 7 2026 · 120 min · scaled 720/1000",
     "domains": [
-      {"key": "apps-integration", "name": "Applications & Integration", "weight": 20},
-      {"key": "agents", "name": "Agents & Workflows", "weight": 17},
-      {"key": "prompt-context", "name": "Prompt & Context Engineering", "weight": 15},
-      {"key": "model-selection", "name": "Model Selection & Optimization", "weight": 12},
-      {"key": "evals", "name": "Eval, Testing & Debugging", "weight": 10},
-      {"key": "tools-mcp", "name": "Tools & MCP", "weight": 10},
-      {"key": "claude-code", "name": "Claude Code", "weight": 8},
-      {"key": "security", "name": "Security & Safety", "weight": 8}
-    ]
+      {
+        "key": "apps-integration",
+        "name": "Applications & Integration",
+        "weight": 20
+      },
+      {
+        "key": "agents",
+        "name": "Agents & Workflows",
+        "weight": 17
+      },
+      {
+        "key": "prompt-context",
+        "name": "Prompt & Context Engineering",
+        "weight": 15
+      },
+      {
+        "key": "model-selection",
+        "name": "Model Selection & Optimization",
+        "weight": 12
+      },
+      {
+        "key": "evals",
+        "name": "Eval, Testing & Debugging",
+        "weight": 10
+      },
+      {
+        "key": "tools-mcp",
+        "name": "Tools & MCP",
+        "weight": 10
+      },
+      {
+        "key": "claude-code",
+        "name": "Claude Code",
+        "weight": 8
+      },
+      {
+        "key": "security",
+        "name": "Security & Safety",
+        "weight": 8
+      }
+    ],
+    "examItems": 70,
+    "examMinutes": 120
   },
   {
-    "id": "CCAR-F", "name": "Claude Certified Architect — Foundations", "short": "Architect F", "color": "#9B6BF2",
+    "id": "CCAR-F",
+    "name": "Claude Certified Architect — Foundations",
+    "short": "Architect F",
+    "color": "#9B6BF2",
     "audience": "Solution architects designing and building agent systems with Claude.",
     "format": "60 scenario-based questions (4 of 6 scenarios) · 120 min · scaled 720/1000",
     "domains": [
-      {"key": "1", "name": "Agentic Architecture & Orchestration", "weight": 27},
-      {"key": "2", "name": "Tool Design & MCP Integration", "weight": 18},
-      {"key": "3", "name": "Claude Code Configuration & Workflows", "weight": 20},
-      {"key": "4", "name": "Prompt Engineering & Structured Output", "weight": 20},
-      {"key": "5", "name": "Context Management & Reliability", "weight": 15}
-    ]
+      {
+        "key": "1",
+        "name": "Agentic Architecture & Orchestration",
+        "weight": 27
+      },
+      {
+        "key": "2",
+        "name": "Tool Design & MCP Integration",
+        "weight": 18
+      },
+      {
+        "key": "3",
+        "name": "Claude Code Configuration & Workflows",
+        "weight": 20
+      },
+      {
+        "key": "4",
+        "name": "Prompt Engineering & Structured Output",
+        "weight": 20
+      },
+      {
+        "key": "5",
+        "name": "Context Management & Reliability",
+        "weight": 15
+      }
+    ],
+    "examItems": 60,
+    "examMinutes": 120
   },
   {
-    "id": "CCAR-P", "name": "Claude Certified Architect — Professional", "short": "Architect P", "color": "#F28C38",
+    "id": "CCAR-P",
+    "name": "Claude Certified Architect — Professional",
+    "short": "Architect P",
+    "color": "#F28C38",
     "audience": "Senior architects delivering Claude at enterprise scale.",
     "format": "63 → 70 items from Dec 7 2026 · 120 min · scaled 720/1000",
     "domains": [
-      {"key": "solution-design", "name": "Solution Design & Architecture", "weight": 17},
-      {"key": "models-context", "name": "Models, Prompting & Context Engineering", "weight": 13},
-      {"key": "integration", "name": "Integration", "weight": 19},
-      {"key": "evaluation", "name": "Evaluation, Testing & Optimisation", "weight": 16},
-      {"key": "governance", "name": "Governance, Safety & Risk", "weight": 14},
-      {"key": "stakeholders", "name": "Stakeholder Communication & Lifecycle", "weight": 14},
-      {"key": "enablement", "name": "Developer Productivity & Enablement", "weight": 7}
-    ]
+      {
+        "key": "solution-design",
+        "name": "Solution Design & Architecture",
+        "weight": 17
+      },
+      {
+        "key": "models-context",
+        "name": "Models, Prompting & Context Engineering",
+        "weight": 13
+      },
+      {
+        "key": "integration",
+        "name": "Integration",
+        "weight": 19
+      },
+      {
+        "key": "evaluation",
+        "name": "Evaluation, Testing & Optimisation",
+        "weight": 16
+      },
+      {
+        "key": "governance",
+        "name": "Governance, Safety & Risk",
+        "weight": 14
+      },
+      {
+        "key": "stakeholders",
+        "name": "Stakeholder Communication & Lifecycle",
+        "weight": 14
+      },
+      {
+        "key": "enablement",
+        "name": "Developer Productivity & Enablement",
+        "weight": 7
+      }
+    ],
+    "examItems": 70,
+    "examMinutes": 120
   }
 ]

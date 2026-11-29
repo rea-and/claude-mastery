@@ -3,7 +3,9 @@
 // Usage: node core/tools/build.mjs <out-dir> [--extra <dir>]...
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import matter from 'gray-matter';
+import * as esbuild from 'esbuild';
 import { Marked } from 'marked';
 import hljs from 'highlight.js';
 
@@ -27,6 +29,17 @@ const CALLOUT_DEFAULT = { note: 'Note', tip: 'Tip', warning: 'Warning', exam: 'E
 
 const problems = [];
 
+const hash = (s, n = 8) => crypto.createHash('sha1').update(String(s)).digest('hex').slice(0, n);
+/** Content-derived ids for quiz questions (`<lesson>#q<hash>`) and flashcards (`<lesson>#c<hash>`): stored
+ *  answers and review schedules stay attached when other questions are added, removed or reordered.
+ *  Authors may pin an id with an explicit "id" field (useful when rewording a question). */
+function stableId(ctx, kind, seed) {
+  let id = `${ctx.id}#${kind}${hash(seed)}`, n = 2;
+  while (ctx.usedIds.has(id)) id = `${ctx.id}#${kind}${hash(seed)}-${n++}`;
+  ctx.usedIds.add(id);
+  return id;
+}
+
 function makeMarked(ctx) {
   const marked = new Marked({ gfm: true });
   marked.use({
@@ -37,14 +50,14 @@ function makeMarked(ctx) {
         const meta = rest.join(' ');
         if (lang === 'quiz') {
           try {
-            const qs = JSON.parse(text);
+            const qs = JSON.parse(text).map(q => ({ ...q, id: stableId(ctx, 'q', q.id || q.q) }));
             qs.forEach(q => ctx.quiz.push(q));
             return `<div class="quiz" data-q="${b64(qs)}"></div>`;
           } catch (e) { problems.push(`${ctx.id}: quiz JSON ${e.message}`); return `<div class="callout callout-warning">Quiz failed to load.</div>`; }
         }
         if (lang === 'flashcards') {
           try {
-            const cards = JSON.parse(text);
+            const cards = JSON.parse(text).map(c => ({ ...c, id: stableId(ctx, 'c', c.id || c.front) }));
             cards.forEach(c => ctx.cards.push(c));
             return `<div class="flashcards" data-c="${b64(cards)}"></div>`;
           } catch (e) { problems.push(`${ctx.id}: flashcards JSON ${e.message}`); return ''; }
@@ -131,24 +144,29 @@ for (const f of walk(path.join(root, 'content')).filter(f => f.endsWith('.md') &
   try { const { data } = matter(fs.readFileSync(f, 'utf8')); if (data.id) fileById.set(data.id, f); } catch (e) { problems.push(`${f}: ${e.message}`); }
 }
 
-const lessons = {};
+const lessons = {};      // metadata (goes into content.js)
+const bodies = {};       // id -> { html, toc } (one content-hashed file per lesson, loaded on demand)
+const searchRows = [];   // [id, plain text] (search.<hash>.js, loaded on first search)
 const flashcards = [];
 let totalWords = 0, written = 0, nonceN = 0;
 for (const t of syllabus.tracks) for (const m of t.modules) for (const l of m.lessons) {
   const f = fileById.get(l.id);
   const base = { id: l.id, title: l.title, module: m.id, track: t.id, covers: l.covers };
-  if (!f) { lessons[l.id] = { ...base, missing: true, minutes: 0, certs: [], html: '', toc: [], text: '' }; continue; }
+  if (!f) { lessons[l.id] = { ...base, missing: true, minutes: 0, certs: [], quiz: [], words: 0 }; continue; }
   const { data, content } = matter(fs.readFileSync(f, 'utf8'));
-  const ctx = { id: l.id, quiz: [], cards: [], toc: [], ids: new Set(), allIds, nonce: 'n' + (nonceN++) };
+  const ctx = { id: l.id, quiz: [], cards: [], toc: [], ids: new Set(), usedIds: new Set(), allIds, nonce: 'n' + (nonceN++) };
   ctx.marked = makeMarked(ctx);
   const html = renderBody(content, ctx);
   const text = content.replace(/```(quiz|flashcards)[\s\S]*?```/g, ' ').replace(/[#*`>|\[\]():_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  totalWords += text.split(' ').length; written++;
-  ctx.cards.forEach((c, i) => flashcards.push({ id: `${l.id}#${i}`, lesson: l.id, ...c }));
+  const words = text.split(' ').length;
+  totalWords += words; written++;
+  ctx.cards.forEach(c => flashcards.push({ lesson: l.id, ...c }));
+  bodies[l.id] = { html, toc: ctx.toc };
+  searchRows.push([l.id, text]);
   lessons[l.id] = {
     ...base, title: data.title || l.title, minutes: data.minutes || 15, level: data.level || 'intermediate',
-    certs: data.certs || [], summary: data.summary || '', html, toc: ctx.toc, text,
-    quiz: ctx.quiz.map((q, i) => ({ id: `${l.id}#q${i}`, lesson: l.id, ...q })),
+    certs: data.certs || [], summary: data.summary || '', words,
+    quiz: ctx.quiz.map(q => ({ lesson: l.id, ...q })),
   };
 }
 
@@ -160,10 +178,32 @@ for (const f of walk(path.join(root, 'content/exams')).filter(f => f.endsWith('.
 // ---- emit: shared UI + compiled content + vendor assets (+ optional client-specific extras)
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(path.join(OUT, 'vendor'), { recursive: true });
-fs.cpSync(path.join(root, 'core/ui'), OUT, { recursive: true });
+fs.mkdirSync(path.join(OUT, 'lessons'), { recursive: true });
+const UI_SRC = path.join(root, 'core/ui/src');
+fs.cpSync(path.join(root, 'core/ui'), OUT, { recursive: true, filter: src => src !== UI_SRC && !src.startsWith(UI_SRC + path.sep) });
 for (const dir of EXTRA) fs.cpSync(path.resolve(dir), OUT, { recursive: true });
 
-const course = { builtAt: new Date().toISOString(), syllabus, certs, lessons, exams, flashcards };
+// UI: core/ui/src (ES modules) → one classic script, so it also runs from file:// inside the mac shell.
+try { esbuild.buildSync({
+  entryPoints: [path.join(root, 'core/ui/src/main.js')], bundle: true, format: 'iife', target: ['safari15', 'chrome100', 'firefox100'],
+  outfile: path.join(OUT, 'app.js'), minify: false, sourcemap: false, logLevel: 'silent', legalComments: 'none',
+}); } catch (e) { (e.errors || [{ text: e.message }]).forEach(x => problems.push(`app.js: ${x.text}${x.location ? ` (${x.location.file}:${x.location.line})` : ''}`)); }
+
+// Content-hashed lazy files (safe to cache forever; the hash changes when the content does).
+const writeHashed = (dir, name, payload) => {
+  const h = hash(payload, 10); const rel = `${dir ? dir + '/' : ''}${name}.${h}.js`;
+  fs.writeFileSync(path.join(OUT, rel), payload); return rel;
+};
+let lazyBytes = 0;
+for (const [id, body] of Object.entries(bodies)) {
+  const payload = `window.__lesson(${JSON.stringify(id)},${JSON.stringify(body)});\n`;
+  lessons[id].file = writeHashed('lessons', id, payload); lazyBytes += payload.length;
+}
+const searchPayload = `window.__search(${JSON.stringify(searchRows)});\n`;
+const searchFile = writeHashed('', 'search', searchPayload); lazyBytes += searchPayload.length;
+
+const offlineMB = Math.round((lazyBytes + fs.statSync(path.join(root, 'node_modules/mermaid/dist/mermaid.min.js')).size) / 1e6);
+const course = { builtAt: new Date().toISOString(), syllabus, certs, lessons, exams, flashcards, searchFile, offlineMB };
 fs.writeFileSync(path.join(OUT, 'content.js'), 'window.COURSE=' + JSON.stringify(course) + ';\n');
 
 const vend = (from, to) => fs.copyFileSync(path.join(root, 'node_modules', from), path.join(OUT, 'vendor', to));
