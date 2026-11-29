@@ -7,7 +7,8 @@
 #
 # The app is a native AppKit window hosting the shared UI (core/ui) and the shared course
 # content (content/) in a WKWebView. Progress is stored in
-# ~/Library/Application Support/Claude Mastery/state.json.
+# ~/Library/Application Support/Claude Mastery/state.json. Sign-in with GrapesID is required (settings in
+# clients/mac/grapesid.conf; the session is kept in the Keychain).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd -P)"
 ROOT="$(cd "$HERE/../.." && pwd -P)"
@@ -28,7 +29,8 @@ mkdir -p "$BUILD"
 node core/tools/build.mjs "$BUILD/www"
 
 echo "→ Compiling native shell"
-swiftc -O -o "$BUILD/ClaudeMastery" "$HERE/main.swift" -framework Cocoa -framework WebKit -framework UniformTypeIdentifiers
+swiftc -O -o "$BUILD/ClaudeMastery" "$HERE/main.swift" "$HERE/GrapesID.swift" \
+  -framework Cocoa -framework WebKit -framework UniformTypeIdentifiers -framework AuthenticationServices
 
 if [[ ! -f "$BUILD/AppIcon.icns" ]]; then
   echo "→ Rendering icon"
@@ -44,6 +46,13 @@ cp "$BUILD/ClaudeMastery" "$APP/Contents/MacOS/ClaudeMastery"
 cp "$BUILD/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 rsync -a --delete "$BUILD/www/" "$APP/Contents/Resources/web/"
 VERSION="$(node -p "require('./package.json').version")"
+# GrapesID sign-in settings (not secrets): clients/mac/grapesid.conf, overridable from the environment
+set -a; source "$HERE/grapesid.conf"; set +a
+if [[ -z "${GRAPESID_MAC_CLIENT_ID:-}" ]]; then
+  echo "⚠ GRAPESID_MAC_CLIENT_ID is empty: the app will build, but sign-in (required) won't work until you register it:" >&2
+  echo "    scripts/register-app.mjs claude-mastery-mac --type native --redirect $GRAPESID_MAC_REDIRECT --logout-redirect $GRAPESID_MAC_LOGOUT_REDIRECT" >&2
+  echo "  (on the GrapesID server), then put the client id in clients/mac/grapesid.conf and rebuild." >&2
+fi
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -59,6 +68,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>GrapesIDIssuer</key><string>${GRAPESID_ISSUER}</string>
+  <key>GrapesIDClientID</key><string>${GRAPESID_MAC_CLIENT_ID:-}</string>
+  <key>GrapesIDRedirectURI</key><string>${GRAPESID_MAC_REDIRECT}</string>
+  <key>GrapesIDLogoutRedirectURI</key><string>${GRAPESID_MAC_LOGOUT_REDIRECT}</string>
 </dict></plist>
 PLIST
 codesign --force --deep -s - "$APP" >/dev/null 2>&1 || true

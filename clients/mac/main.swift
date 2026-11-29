@@ -21,9 +21,10 @@ final class Store {
     }
     static func save(_ json: String) {
         guard let data = json.data(using: .utf8) else { return }
-        // keep a rolling backup of the previous state
+        // keep a daily backup of the previous state
         let backup = dir.appendingPathComponent("state.backup.json")
-        if FileManager.default.fileExists(atPath: file.path) {
+        let backupAge = (try? backup.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate).map { -$0.timeIntervalSinceNow } ?? .infinity
+        if backupAge > 86400, FileManager.default.fileExists(atPath: file.path) {
             try? FileManager.default.removeItem(at: backup)
             try? FileManager.default.copyItem(at: file, to: backup)
         }
@@ -34,22 +35,17 @@ final class Store {
 final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate, NSWindowDelegate {
     var window: NSWindow!
     var webView: WKWebView!
+    var ucc: WKUserContentController!
+    var auth: GrapesIDClient?
+    var session: GrapesIDSession?
+    var webRoot: URL { Bundle.main.resourceURL!.appendingPathComponent("web") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
 
         let config = WKWebViewConfiguration()
-        let ucc = WKUserContentController()
+        ucc = WKUserContentController()
         ucc.add(self, name: "bridge")
-        let saved = Store.load() ?? "null"
-        var boot = "window.__SAVED_STATE__ = \(saved);"
-        // optional: --route=#/lesson/<id> opens a specific page (handy for testing)
-        if let r = CommandLine.arguments.first(where: { $0.hasPrefix("--route=") })?.dropFirst(8),
-           let enc = try? JSONSerialization.data(withJSONObject: [String(r)]), let s = String(data: enc, encoding: .utf8) {
-            boot += "if(!location.hash) location.hash = \(s)[0];"
-        }
-        let script = WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true)
-        ucc.addUserScript(script)
         config.userContentController = ucc
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
 
@@ -78,9 +74,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         window.setFrameAutosaveName("ClaudeMasteryMain")
         window.makeKeyAndOrderFront(nil)
 
-        let web = Bundle.main.resourceURL!.appendingPathComponent("web")
-        webView.loadFileURL(web.appendingPathComponent("index.html"), allowingReadAccessTo: web)
         NSApp.activate(ignoringOtherApps: true)
+        startAuth()
+    }
+
+    // MARK: GrapesID gate: the course loads only after sign-in (see GrapesID.swift)
+    func startAuth() {
+        guard let cfg = GrapesIDConfig.fromBundle() else {
+            showLogin(error: "Sign-in isn't configured in this build: set GRAPESID_MAC_CLIENT_ID in clients/mac/grapesid.conf and rebuild.")
+            return
+        }
+        auth = GrapesIDClient(config: cfg, window: window)
+        guard let saved = SessionStore.load() else { showLogin(error: nil); return }
+        session = saved
+        showApp(saved) // open immediately; validate in the background
+        Task { @MainActor in
+            do { let fresh = try await auth!.refresh(saved); session = fresh; SessionStore.save(fresh) }
+            catch GrapesIDError.invalidGrant { SessionStore.clear(); session = nil; showLogin(error: GrapesIDError.invalidGrant.errorDescription) }
+            catch { /* offline or GrapesID unreachable: keep the existing session (offline grace) */ }
+        }
+    }
+
+    func showLogin(error: String?) {
+        load("login.html", boot: "")
+        if let error, let enc = try? JSONSerialization.data(withJSONObject: [error]), let s = String(data: enc, encoding: .utf8) {
+            pendingLoginError = s
+        }
+    }
+    var pendingLoginError: String?
+
+    func showApp(_ s: GrapesIDSession?) {
+        let saved = Store.load() ?? "null"
+        var boot = "window.__SAVED_STATE__ = \(saved); window.__AUTH__ = \(s?.publicJSON(accountUrl: auth?.accountUrl ?? "") ?? "null");"
+        // optional: --route=#/lesson/<id> opens a specific page (handy for testing)
+        if let r = CommandLine.arguments.first(where: { $0.hasPrefix("--route=") })?.dropFirst(8),
+           let enc = try? JSONSerialization.data(withJSONObject: [String(r)]), let str = String(data: enc, encoding: .utf8) {
+            boot += "if(!location.hash) location.hash = \(str)[0];"
+        }
+        load("index.html", boot: boot)
+    }
+
+    func load(_ page: String, boot: String) {
+        ucc.removeAllUserScripts()
+        if !boot.isEmpty { ucc.addUserScript(WKUserScript(source: boot, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
+        webView.loadFileURL(webRoot.appendingPathComponent(page), allowingReadAccessTo: webRoot)
+    }
+
+    @objc func signOutMenu(_ sender: Any?) { signOut() }
+    func signOut() {
+        let old = session
+        SessionStore.clear(); session = nil      // forget locally first
+        showLogin(error: nil)
+        Task { @MainActor in await auth?.signOut(old) }  // revoke + end the GrapesID session
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -91,6 +136,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         switch type {
         case "save":
             if let json = body["json"] as? String { DispatchQueue.global(qos: .utility).async { Store.save(json) } }
+        case "signin":
+            guard let auth else { return }
+            Task { @MainActor in
+                do { let s = try await auth.signIn(); session = s; SessionStore.save(s); showApp(s) }
+                catch {
+                    let msg = (error as? GrapesIDError)?.errorDescription ?? error.localizedDescription
+                    let enc = (try? JSONSerialization.data(withJSONObject: [msg])).flatMap { String(data: $0, encoding: .utf8) } ?? "[\"\"]"
+                    _ = try? await webView.evaluateJavaScript("window.__loginError(\(enc)[0])")
+                }
+            }
+        case "signout":
+            signOut()
         case "copy":
             if let text = body["text"] as? String {
                 NSPasteboard.general.clearContents()
@@ -119,6 +176,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     // optional: --eval=<js> runs a script after load (used for automated UI checks)
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if let e = pendingLoginError, webView.url?.lastPathComponent == "login.html" {
+            pendingLoginError = nil
+            webView.evaluateJavaScript("window.__loginError(\(e)[0])")
+        }
         if let js = CommandLine.arguments.first(where: { $0.hasPrefix("--eval=") })?.dropFirst(7) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { webView.evaluateJavaScript(String(js)) }
         }
@@ -171,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         appMenu.addItem(item("About Claude Mastery", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Show Progress File in Finder", #selector(revealData(_:)), target: self))
+        appMenu.addItem(item("Sign Out of GrapesID", #selector(signOutMenu(_:)), target: self))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Hide Claude Mastery", #selector(NSApplication.hide(_:)), "h"))
         appMenu.addItem(item("Quit Claude Mastery", #selector(NSApplication.terminate(_:)), "q"))
