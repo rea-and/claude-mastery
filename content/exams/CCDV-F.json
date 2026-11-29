@@ -1,0 +1,1025 @@
+{
+  "cert": "CCDV-F",
+  "title": "Claude Certified Developer — Foundations",
+  "minutes": 120,
+  "scenarios": [
+    {
+      "id": "s1",
+      "title": "Helpdesk chatbot on the Messages API",
+      "description": "A B2B SaaS company runs a customer-facing support chatbot built directly on the Messages API (TypeScript SDK, Claude Opus 5.5). It holds multi-turn conversations and calls three client tools: lookup_order, issue_refund and escalate_to_human. Peak traffic is about 40 requests per second."
+    },
+    {
+      "id": "s2",
+      "title": "Invoice extraction pipeline",
+      "description": "A finance team ingests 30,000 supplier invoices and contracts per month as PDFs. A Python service sends each document to Claude and writes the extracted fields (vendor, dates, line items, totals, PO number) into the ERP. Downstream code rejects any record that does not match the ERP schema."
+    },
+    {
+      "id": "s3",
+      "title": "Internal coding agent",
+      "description": "A platform team builds an internal coding agent that picks up Jira tickets, edits code in a repository checkout, runs tests and opens pull requests. They are deciding between the Claude Agent SDK on their own infrastructure, Claude Managed Agents, and a hand-written Messages API loop."
+    },
+    {
+      "id": "s4",
+      "title": "Policy knowledge assistant",
+      "description": "An insurer builds an internal assistant that answers employee questions about 4,000 policy documents. It uses retrieval plus long-context prompting, must cite its sources, and can also fetch web pages and send emails on the employee's behalf."
+    },
+    {
+      "id": "s5",
+      "title": "Overnight ticket classifier",
+      "description": "Every night a job classifies about 400,000 support tickets from the previous day into 12 categories and extracts a sentiment label. Results feed a dashboard that analysts read the next morning. All requests share the same 6,000-token instruction block."
+    },
+    {
+      "id": "s6",
+      "title": "MCP server for the ticketing system",
+      "description": "A developer-experience team is building an MCP server that exposes the company's internal ticketing system (search, read, comment, transition). It will be used by engineers from Claude Code and by the wider company through claude.ai connectors."
+    },
+    {
+      "id": "s7",
+      "title": "PR review in CI",
+      "description": "A team runs Claude Code headlessly (`claude -p`) in a CI pipeline on every pull request to review the diff, post findings and fail the build on high-severity issues. The runner has network access and holds deployment secrets for other jobs."
+    },
+    {
+      "id": "s8",
+      "title": "Multi-tenant writing assistant",
+      "description": "A SaaS product offers an AI writing assistant to hundreds of business tenants. Each tenant has its own style guide and private document library. Some enterprise tenants have contractual data-handling requirements."
+    }
+  ],
+  "questions": [
+    {
+      "id": "ccdvf-001",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "Users of the helpdesk chatbot see a blank panel for up to 40 seconds on long answers, and a few long replies fail with client timeouts. What is the best fix?",
+      "options": [
+        "Keep the non-streaming call but raise the SDK timeout to 60 minutes so long replies always complete",
+        "Stream with `client.messages.stream(...)`, render deltas, and use `finalMessage()` for the full result",
+        "Lower `max_tokens` to 1,024 on every request so responses can never take long enough to time out",
+        "Move long questions to the Message Batches API, which has no per-request timeout"
+      ],
+      "answer": 1,
+      "explain": "Streaming fixes both symptoms: tokens render immediately and long generations no longer sit on one HTTP request until a timeout. Raising the timeout removes the error but leaves users staring at a blank panel, and a low `max_tokens` just truncates answers mid-thought. Batches are asynchronous with up to a 24-hour window, so they cannot serve a live chat."
+    },
+    {
+      "id": "ccdvf-002",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "On turn five a customer asks \"what was the order number I gave you?\" and the bot has no idea, even though it was in turn one. Logs show each request contains the system prompt and only the newest user message. What is the root cause?",
+      "options": [
+        "Prompt caching was not enabled, so the earlier turns expired from the server-side conversation store",
+        "The Messages API is stateless, so the app must resend the full conversation history each turn (or use a message thread)",
+        "The `metadata.user_id` field was missing, so the API could not associate the turns with one customer",
+        "The model's context window was exceeded and the earliest turns were silently dropped by the API"
+      ],
+      "answer": 1,
+      "explain": "The API keeps no conversation state by default; whatever is not in the request does not exist for the model. Caching only reuses a prefix you resend, it never stores turns for you, and `metadata.user_id` is for abuse tracking, not memory. A few short turns are nowhere near a 1M-token context window."
+    },
+    {
+      "id": "ccdvf-003",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "The chatbot wraps every call in a single catch block for the SDK's base API error and retries five times with backoff. During an incident, a malformed request (a missing required field) is retried 1,200 times. How should error handling be restructured?",
+      "options": [
+        "Keep the single catch block but cap retries at two, matching the SDK's default `max_retries`, so bad requests fail sooner",
+        "Disable SDK retries entirely and retry every failure once with a shorter prompt in case the payload was too large",
+        "Retry 429, 529 and 5xx with backoff honoring `retry-after`; fail fast on 400s and fix the request",
+        "Inspect the error message text for the words \"rate\" or \"overloaded\" and retry only when one of them appears"
+      ],
+      "answer": 2,
+      "explain": "Retryable (429, 529, 5xx, connection errors) and non-retryable (400 invalid request) failures need different handling, which a broad catch hides. Capping retries still wastes calls on a request that can never succeed, and string-matching error messages is brittle when the SDK already exposes typed exception classes with a status code."
+    },
+    {
+      "id": "ccdvf-004",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "After adding the `lookup_order` tool, the bot crashes on some requests when reading `response.content[0].text`. Those responses have `stop_reason: \"tool_use\"`. What should the code do?",
+      "options": [
+        "Use `tool_choice: {type: \"none\"}` on every request so Claude always answers in text and never returns a `tool_use` block",
+        "Read the last content block instead of the first, because text always follows the tool call in the same response",
+        "Retry the request with a higher `max_tokens`, because `tool_use` means the answer was cut off before the text was written",
+        "On `tool_use`, run each tool, return `tool_result` blocks in a user message, and call again"
+      ],
+      "answer": 3,
+      "explain": "A `tool_use` stop means Claude is waiting for your tool output; the app must execute the call and continue the loop until a final answer. Disabling tools defeats the feature, and the response may contain no text block at all. Truncation is signalled by `max_tokens`, not `tool_use`."
+    },
+    {
+      "id": "ccdvf-005",
+      "domain": "apps-integration",
+      "scenario": "s2",
+      "q": "The extraction service used an assistant prefill of `{` to force JSON. After moving to Claude Opus 5.5 every request returns a 400. What is the recommended replacement?",
+      "options": [
+        "Force the call with `tool_choice: {type: \"tool\", name: \"record_invoice\"}` so the arguments always arrive as JSON",
+        "Use structured outputs: `output_config.format` with the schema, or `messages.parse()` with Pydantic",
+        "Keep the prefill but send it as a user message ending with `{` so the model continues the object",
+        "Add \"RESPOND ONLY WITH VALID JSON\" in capitals to the system prompt and parse with a lenient JSON repair library"
+      ],
+      "answer": 1,
+      "explain": "Prefill is rejected on current models, and structured outputs constrain the response to your schema, which is exactly what downstream validation needs. Forced `tool_choice` of type `tool` or `any` also returns a 400 on Opus 5.5, so it is not a drop-in alternative. Prompt-only instructions improve compliance but give no guarantee."
+    },
+    {
+      "id": "ccdvf-006",
+      "domain": "apps-integration",
+      "scenario": "s2",
+      "q": "Auditors want every extracted total to carry a citation to the PDF page it came from, and the ERP still needs schema-valid JSON. A request that enables citations on the document and sets `output_config.format` fails with a 400. What design works?",
+      "options": [
+        "Split it: a citations-enabled extraction call, then a structured-output call over the cited values",
+        "Keep both features but move the citations flag from the document block to the top-level request so they no longer conflict",
+        "Drop citations and ask the model to append the page number to each field in free text inside the JSON",
+        "Use an assistant prefill containing the start of the JSON object, which is compatible with citations"
+      ],
+      "answer": 0,
+      "explain": "Citations and `output_config.format` cannot be combined in one request, so a two-step chain keeps verifiable page locations and a guaranteed schema. Self-reported page numbers are not grounded the way API citations are, and prefill is rejected on current models. There is no top-level citations switch that avoids the conflict."
+    },
+    {
+      "id": "ccdvf-007",
+      "domain": "apps-integration",
+      "scenario": "s2",
+      "q": "A 300-page master supply agreement is referenced by thousands of invoice-reconciliation requests over several weeks. Currently the service base64-encodes and uploads the PDF in every request. What is the cleanest improvement?",
+      "options": [
+        "Convert each page to a PNG and send only the pages that the invoice mentions, re-encoding them per request",
+        "Paste the extracted plain text of the agreement into the system prompt on every call and drop the PDF entirely",
+        "Upload it once with the Files API and reference the `file_id` in a stable, cached document block",
+        "Store the PDF in an S3 bucket and pass the bucket URL in the user message so Claude downloads it when needed"
+      ],
+      "answer": 2,
+      "explain": "The Files API exists for reusing the same file across many requests without re-uploading, and a stable document block also caches well. Per-page images lose text fidelity and still re-upload content, while dumping raw text discards PDF layout and charts. Claude does not fetch arbitrary bucket URLs from a user message."
+    },
+    {
+      "id": "ccdvf-008",
+      "domain": "apps-integration",
+      "scenario": "s8",
+      "q": "The platform team configured Workload Identity Federation on Kubernetes (rule ID, organization ID and identity token file env vars are set), yet the access logs show requests still authenticating with an old long-lived API key. What is the most likely cause?",
+      "options": [
+        "Workload Identity Federation also requires `ANTHROPIC_SERVICE_ACCOUNT_ID`, and without it the SDK silently falls back to the key",
+        "Federation only works with the beta client, so the code must call `client.beta.messages.create` to use it",
+        "The SDK caches the first credential it ever used on disk and must be reinstalled to pick up federation",
+        "`ANTHROPIC_API_KEY` is still set in the pod, and it outranks federation in the SDK's credential resolution order, so the key wins"
+      ],
+      "answer": 3,
+      "explain": "The SDKs resolve `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` before federation env vars, so a leftover key silently wins; unset it. The service account ID is optional and does not gate activation, and federation works with the normal client and endpoint."
+    },
+    {
+      "id": "ccdvf-009",
+      "domain": "apps-integration",
+      "scenario": "s8",
+      "q": "An enterprise tenant's contract requires that inference for its traffic runs in the US. A developer added `inference_geo: \"us\"` inside the request's `metadata` object and sees no effect. What is correct?",
+      "options": [
+        "Set the `anthropic-geo: us` request header, because geography is a transport concern rather than a body field",
+        "Create a separate workspace in the Console, because inference location can only be set per workspace",
+        "Send `inference_geo` as a top-level request parameter and check `response.usage.inference_geo`",
+        "Pin the request to a dated model snapshot, because only snapshot IDs carry a fixed regional deployment"
+      ],
+      "answer": 2,
+      "explain": "`inference_geo` is a direct top-level parameter on the Messages API, and usage reports where inference actually ran, which gives auditable evidence. Nesting it inside `metadata` does nothing, and there is no such geo header. Current model IDs are complete as-is; date suffixes are not a residency control."
+    },
+    {
+      "id": "ccdvf-010",
+      "domain": "apps-integration",
+      "scenario": "s8",
+      "q": "Tenants can toggle \"concise mode\" mid-conversation. The app rewrites the top-level `system` prompt whenever the toggle changes, and the cache hit rate on long conversations drops to near zero. What should it do instead on Claude Opus 5.5?",
+      "options": [
+        "Append a `{role: \"system\"}` message after the latest user turn instead of editing top-level `system`",
+        "Switch the cache TTL to 1 hour so the rewritten system prompt stays cached for the rest of the conversation",
+        "Start a new conversation whenever the toggle changes and summarize the old one into the first user message",
+        "Put the instruction inside the user's next message as if the user had typed it, so the system prompt stays stable"
+      ],
+      "answer": 0,
+      "explain": "Mid-conversation system messages give operator authority without changing the prefix, so the cached history survives. Any edit to top-level `system` invalidates everything after it regardless of TTL, and on Opus 5.5 it also breaks the binding of earlier thinking blocks (a 400 on accounts where the history-editing check is enforced). Disguising operator instructions as user text loses their authority and blurs the trust boundary."
+    },
+    {
+      "id": "ccdvf-011",
+      "domain": "apps-integration",
+      "scenario": "s8",
+      "q": "An enterprise tenant runs on Amazon Bedrock. A developer points the first-party `Anthropic()` client at a Bedrock URL via `base_url` and gets authentication failures. What is the recommended approach?",
+      "options": [
+        "Use the Bedrock Mantle client (`AnthropicBedrockMantle`) with `anthropic.`-prefixed model IDs",
+        "Keep the first-party client but pass AWS access keys in the `x-api-key` header instead of an Anthropic key",
+        "Proxy all Bedrock calls through the Claude API, because Bedrock only accepts requests relayed by Anthropic",
+        "Use the first-party client with model ID `claude-opus-5-5` and set `ANTHROPIC_BASE_URL` to the Bedrock region endpoint"
+      ],
+      "answer": 0,
+      "explain": "Each third-party platform has a dedicated client that handles its auth and endpoint, and Bedrock model IDs take an `anthropic.` prefix. Overriding `base_url` on the first-party client sends the wrong auth scheme, and Bedrock is partner-operated, not a relay of the Claude API."
+    },
+    {
+      "id": "ccdvf-012",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "At peak the chatbot receives 429 responses with a `retry-after` header for a few seconds at a time. Which response is most appropriate?",
+      "options": [
+        "Treat 429 as a permanent failure and immediately show customers an error, since retrying makes rate limiting worse",
+        "Retry instantly in a tight loop until the request succeeds, because the window is only a few seconds long",
+        "Let the SDK retry with backoff honoring `retry-after`, and smooth bursts with client-side queueing",
+        "Switch every peak request to the Message Batches API, which is not subject to any rate limits"
+      ],
+      "answer": 2,
+      "explain": "429 is retryable; honoring `retry-after` and shaping traffic is the standard fix, and the SDK already retries 429 by default. Tight-loop retries amplify the problem, and failing permanently is unnecessary for a transient condition. Batches are asynchronous and unsuitable for live chat."
+    },
+    {
+      "id": "ccdvf-013",
+      "domain": "apps-integration",
+      "scenario": "s1",
+      "q": "On Claude Opus 5.5 a small number of chatbot replies come back as HTTP 200 with `stop_reason: \"refusal\"` and no usable text, and the UI renders an empty bubble. What is the best handling?",
+      "options": [
+        "Retry the identical request up to five times, since refusals are random and usually succeed on a later attempt",
+        "Lower `temperature` to 0 so the safety classifier sees a more deterministic and less risky output",
+        "Add an assistant prefill such as \"Sure, here is\" so the model commits to answering before the classifier runs",
+        "Check `stop_reason` before reading content, log the `stop_details` category, and enable server-side `fallbacks` (beta)"
+      ],
+      "answer": 3,
+      "explain": "Refusals are a normal stop reason that apps must branch on, and server-side fallbacks (beta) are the recommended default for Opus 5.5 code. Sampling parameters are rejected on current API versions and prefill returns a 400 on current models, so neither is available. Blind retries waste money on a deterministic policy decision."
+    },
+    {
+      "id": "ccdvf-014",
+      "domain": "apps-integration",
+      "q": "A developer needs the context window and maximum output for whichever model ID a customer configures, at runtime, without hard-coding a table. What should they use?",
+      "options": [
+        "Read the `context_window` field from `client.models.retrieve(id)`, which reports the window in tokens",
+        "Send a request with a very large prompt and read the context size from the 400 error message",
+        "Call `count_tokens` with an empty message, which returns the model's remaining context capacity",
+        "Call the Models API (`client.models.retrieve(id)`) and read `max_input_tokens` (context) and `max_tokens` (output cap)"
+      ],
+      "answer": 3,
+      "explain": "The Models API returns `max_input_tokens` (the context window), `max_tokens` (the output cap) and `capabilities`. There is no `context_window` field, which is the tempting but wrong name. Probing with errors or misusing `count_tokens` is unreliable and wasteful."
+    },
+    {
+      "id": "ccdvf-015",
+      "domain": "agents",
+      "scenario": "s5",
+      "q": "An engineer proposes replacing the nightly classifier with an autonomous agent that 'decides how to categorize each ticket using tools'. Each ticket needs one of 12 labels and a sentiment value from its text alone. What is the best recommendation?",
+      "options": [
+        "Keep one structured-output call per ticket; the task is fully specified, so an agent adds only cost",
+        "Build the agent but limit it to three tool calls per ticket so the cost stays close to a single call",
+        "Use an orchestrator-workers pattern where one agent assigns tickets to 12 category specialist agents",
+        "Use the agent only for tickets the single call labels 'other', so the agent handles the hard tail"
+      ],
+      "answer": 0,
+      "explain": "Agents earn their cost when the task is open-ended and hard to specify in advance; a fixed-label classification fails the complexity test. Capping tool calls still pays for an unnecessary loop, and fan-out to 12 specialists multiplies tokens for a job one call does. Start with the simplest tier that meets the need."
+    },
+    {
+      "id": "ccdvf-016",
+      "domain": "agents",
+      "scenario": "s1",
+      "q": "The system prompt says refunds over $500 require manager approval, yet in testing the bot occasionally calls `issue_refund` for $800. Which change reliably enforces the rule?",
+      "options": [
+        "Rewrite the instruction in capitals with 'NEVER' and repeat it at both the start and end of the system prompt",
+        "Add five few-shot examples where the assistant declines refunds over $500 and escalates instead",
+        "Raise effort to `max` so the model reasons more carefully about the policy before every tool call",
+        "Enforce the limit in the `issue_refund` handler or an approval gate, regardless of the model's request"
+      ],
+      "answer": 3,
+      "explain": "Business rules with financial consequences belong in code, where they hold with certainty; prompts make compliance likely, not guaranteed. Shouting and examples can improve the rate but cannot make it 100%. Higher effort costs more and still leaves enforcement probabilistic."
+    },
+    {
+      "id": "ccdvf-017",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "The coding agent sometimes keeps iterating for hours on an impossible ticket. The team wants it to pace itself and wrap up with a summary before spending roughly 60,000 tokens on a task. What should they use?",
+      "options": [
+        "Set `max_tokens` to 60,000 so the model knows exactly how much room it has for the whole task",
+        "Add 'finish within 60,000 tokens' to the system prompt and count tokens client-side after the fact",
+        "Use a task budget (`output_config.task_budget`, beta) plus a hard iteration cap in the loop",
+        "Lower effort to `low` so each step uses fewer tokens and the agent naturally stops sooner"
+      ],
+      "answer": 2,
+      "explain": "A task budget is token-denominated, spans the agentic loop, and is visible to the model so it can plan its finish. `max_tokens` is a per-response ceiling the model is not aware of, so hitting it truncates rather than wraps up. Lower effort changes depth per step but does not bound the loop."
+    },
+    {
+      "id": "ccdvf-018",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "A coordinator delegates 'fix the flaky test we discussed' to a subagent, which then edits the wrong test file. The coordinator's conversation contains the earlier discussion. What is the underlying mistake?",
+      "options": [
+        "The subagent was given too many tools; restricting it to Read and Edit would have made it find the right file",
+        "The subagent used a cheaper model; delegated coding tasks must always run on the same model as the coordinator",
+        "Subagents don't inherit context; the brief must state the file, failure, constraints and goal",
+        "The coordinator should have used a fork instead, because subagents can never edit files in the repository"
+      ],
+      "answer": 2,
+      "explain": "A fresh subagent knows only what is in its prompt, so 'the test we discussed' is meaningless to it. Tool restriction is good hygiene but does not supply missing context, and a cheaper worker model is often appropriate. The fix is a complete, explicit brief."
+    },
+    {
+      "id": "ccdvf-019",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "For which task is a multi-agent (parallel subagents) design the weakest choice?",
+      "options": [
+        "Surveying 25 independent services to list which ones still call a deprecated internal API",
+        "Researching four unrelated libraries in parallel and summarizing the trade-offs of each",
+        "Reviewing a large PR with separate passes for security, performance and test coverage",
+        "A refactor where every step edits the same module and depends on the previous edit"
+      ],
+      "answer": 3,
+      "explain": "Parallel subagents shine when work splits into independent pieces whose reading would flood one context. Tightly coupled sequential edits to one module need shared state at every step, so splitting them adds coordination overhead and token multipliers with no parallelism gain. The other three decompose cleanly."
+    },
+    {
+      "id": "ccdvf-020",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "The team wants the coding agent to run every night against the backlog, with no servers or schedulers of their own to maintain, and versioned agent configurations. Which option fits best?",
+      "options": [
+        "The Messages API Tool Runner inside a cron job on a VM, with the agent config kept in an environment variable",
+        "Managed Agents with a stored agent config and a scheduled deployment on a cron cadence",
+        "Claude Code's `/loop` command running in a terminal on a developer's workstation overnight",
+        "The Claude Agent SDK in a Lambda function triggered by a cloud scheduler rule each night"
+      ],
+      "answer": 1,
+      "explain": "Managed Agents hosts the loop and the sandbox, stores versioned agent configs, and scheduled deployments fire sessions without a client-side scheduler. Tool Runner and the Agent SDK are harness-only, so the team would host and schedule them. A workstation `/loop` is neither durable nor shared infrastructure."
+    },
+    {
+      "id": "ccdvf-021",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "The Managed Agents coding agent needs a GitHub token to push branches. A developer proposes putting the token in the agent's system prompt. What is the recommended approach?",
+      "options": [
+        "Bake the token into the environment's container image so it is available to every session without configuration",
+        "Pass the token in the first `user.message` of each session so it is never stored in the agent config",
+        "Store it as a vault credential attached at session creation; it is substituted at egress, so the sandbox holds only a placeholder",
+        "Keep it in the system prompt but mark the agent version as private so only the owning workspace can read it"
+      ],
+      "answer": 2,
+      "explain": "Vaults are the first-class credential mechanism for Managed Agents: secrets stay out of agent definitions and out of the sandbox. Anything in a prompt or message becomes model-visible context and conversation history. Baking secrets into images spreads them to every session and every image consumer."
+    },
+    {
+      "id": "ccdvf-022",
+      "domain": "agents",
+      "q": "A hospital network with a signed HIPAA BAA wants an agent that drafts discharge summaries using internal tools. A developer suggests Claude Managed Agents for speed of delivery. What is the most important consideration?",
+      "options": [
+        "Managed Agents is fine as long as the agent's permission policy is set to `always_ask` for every tool call",
+        "Managed Agents is fine if session history is deleted at the end of each day by a scheduled job",
+        "Managed Agents requires the advisor tool for regulated workloads, so an Opus advisor must be paired with the agent",
+        "Managed Agents is not currently ZDR or BAA eligible, so run your own loop on the Messages API"
+      ],
+      "answer": 3,
+      "explain": "Data-handling eligibility is a hard constraint that overrides convenience; Managed Agents keeps session history and is not currently ZDR or BAA eligible. Approval policies and cleanup jobs do not change contractual eligibility. The advisor tool is unrelated to compliance."
+    },
+    {
+      "id": "ccdvf-023",
+      "domain": "agents",
+      "scenario": "s4",
+      "q": "A research subagent's search backend times out, and the subagent reports 'No relevant documents found.' The coordinator tells the employee the policy does not cover their case. How should the system be changed?",
+      "options": [
+        "Instruct the coordinator in its prompt to be skeptical whenever a subagent reports no results",
+        "Increase the search timeout tenfold so that timeouts become rare enough not to matter",
+        "Return structured errors (category, retryable, message) that are distinct from empty results",
+        "Have the coordinator re-run every subagent twice and only trust results that agree"
+      ],
+      "answer": 2,
+      "explain": "Silently converting a failure into an empty result corrupts downstream reasoning; errors must propagate with enough structure to act on. Prompt skepticism cannot distinguish what the data does not show, and longer timeouts only reduce frequency. Duplicating every call doubles cost without fixing the signal."
+    },
+    {
+      "id": "ccdvf-024",
+      "domain": "agents",
+      "scenario": "s1",
+      "q": "The support agent escalates to a human whenever a sentiment model scores the customer as 'angry'. Analysis shows many angry customers had simple issues the bot could solve, while calm customers with policy exceptions were not escalated. What is the better escalation design?",
+      "options": [
+        "Lower the sentiment threshold so that both annoyed and angry customers are escalated earlier",
+        "Ask the model to rate its own confidence from 1 to 10 and escalate whenever it reports below 7",
+        "Escalate every conversation that exceeds five turns, since long conversations indicate unresolved issues",
+        "Escalate on explicit criteria: human requested, policy exception needed, or no progress after N tries"
+      ],
+      "answer": 3,
+      "explain": "Escalation should track what the bot can and cannot resolve, not emotion. Tuning the sentiment threshold keeps the wrong signal, and self-reported confidence is poorly calibrated. A turn count is a crude proxy that escalates solvable cases and misses quick exceptions."
+    },
+    {
+      "id": "ccdvf-025",
+      "domain": "agents",
+      "scenario": "s8",
+      "q": "The writing assistant must produce marketing copy that passes a brand rubric (tone, banned phrases, length, required disclaimer). First drafts often fail one criterion, and the criteria are clear enough to check. Which pattern fits best?",
+      "options": [
+        "Routing: classify the request type first and send it to a specialized prompt for that type",
+        "Evaluator-optimizer: draft, score against the rubric with feedback, and repeat until it passes",
+        "Parallelization with voting: generate five drafts at once and pick the one the majority of judges prefer",
+        "A fully autonomous agent with web search so it can research the brand before writing"
+      ],
+      "answer": 1,
+      "explain": "Clear, checkable criteria plus measurable improvement from feedback is the signature of evaluator-optimizer. Routing helps when inputs fall into distinct categories, not when outputs need refinement. Voting picks among drafts but never fixes the failing criterion."
+    },
+    {
+      "id": "ccdvf-026",
+      "domain": "agents",
+      "scenario": "s3",
+      "q": "The team wants the SDK to drive the tool loop over their own three tools (no filesystem or shell), hosted on their servers, with a per-turn hook to require approval before `merge_pr`. Which surface is the closest fit?",
+      "options": [
+        "The Claude Agent SDK, because it is the only option that provides an agent loop on self-hosted infrastructure",
+        "Claude Managed Agents with a self-hosted environment, because any custom tools require Managed Agents",
+        "A Message Batches job that submits each turn as a batch item and processes tool calls between batches",
+        "The SDK's Tool Runner (`client.beta.messages.tool_runner`), using per-turn hooks for approval"
+      ],
+      "answer": 3,
+      "explain": "Tool Runner is a thin loop over tools you define, self-hosted, with hooks for approval and interception. The Agent SDK is a separate product that packages Claude Code's built-in filesystem and shell tools, more than they need. Batches are asynchronous and wrong for an interactive loop."
+    },
+    {
+      "id": "ccdvf-027",
+      "domain": "prompt-context",
+      "scenario": "s4",
+      "q": "The assistant answers questions over five retrieved policy documents totalling about 80,000 tokens. Which prompt layout follows Anthropic's long-context guidance?",
+      "options": [
+        "Put the question first so the model knows what to look for, then append the documents in retrieval order",
+        "Interleave each document with its own copy of the question so the model reconsiders the question per document",
+        "Documents first, each in `<document>` tags with metadata; instructions and question at the end",
+        "Summarize each document to 1,000 tokens before sending, since long prompts always degrade quality"
+      ],
+      "answer": 2,
+      "explain": "For long inputs, placing documents at the top and the query at the end measurably improves response quality, and XML tags with metadata keep sources separable for citation. Question-first is the common intuition but performs worse. Pre-summarizing throws away the detail the question may hinge on."
+    },
+    {
+      "id": "ccdvf-028",
+      "domain": "prompt-context",
+      "scenario": "s4",
+      "q": "The assistant occasionally states policy clauses that do not exist in any retrieved document. Which prompt change most directly reduces this?",
+      "options": [
+        "Raise the number of retrieved documents from 5 to 50 so the answer is almost certainly present somewhere",
+        "Tell the model it is a world-class insurance lawyer who never makes mistakes",
+        "Allow 'I don't know' and require quoting supporting passages first, answering only from them",
+        "Add 'Do not hallucinate' at the end of the system prompt in bold"
+      ],
+      "answer": 2,
+      "explain": "Permission to abstain plus extract-quotes-first grounding gives the model a concrete, checkable path that does not reward invention. Flooding the context with more documents can worsen recall, and role flattery or 'do not hallucinate' adds no mechanism."
+    },
+    {
+      "id": "ccdvf-029",
+      "domain": "prompt-context",
+      "scenario": "s2",
+      "q": "Few-shot examples in the extraction prompt all come from one large vendor whose invoices print dates as DD.MM.YYYY. The model now reformats US vendors' dates incorrectly. What is the best fix?",
+      "options": [
+        "Use a small, diverse set of examples covering vendors, date formats and edge cases, in `<example>` tags",
+        "Remove all examples and rely on zero-shot instructions, since examples always cause overfitting",
+        "Add more examples from the same vendor so the model learns the pattern more firmly",
+        "Keep the examples but add 'the examples are only illustrative' in capital letters"
+      ],
+      "answer": 0,
+      "explain": "Models imitate examples closely, so uniform examples teach unintended patterns; diversity and edge cases teach the actual rule. Dropping examples throws away a strong lever, and more of the same vendor deepens the bias. Disclaimers are weaker than better examples."
+    },
+    {
+      "id": "ccdvf-030",
+      "domain": "prompt-context",
+      "scenario": "s1",
+      "q": "A system prompt written for an older model contains 'CRITICAL: You MUST ALWAYS call lookup_order before answering ANY question.' On Claude Opus 5.5 the bot now calls the tool even for 'what are your opening hours?'. What is the best revision?",
+      "options": [
+        "Keep the rule but append 'unless the question is not about orders' at the end in capitals",
+        "Rewrite calmly with scope and reason: call it for questions about a specific order, since data changes",
+        "Remove the tool from the request and add order data to the system prompt instead",
+        "Raise effort so the model reasons about whether the shouted rule really applies"
+      ],
+      "answer": 1,
+      "explain": "Current models follow instructions precisely, so emphatic absolute rules cause over-triggering; stating when and why lets the model generalize correctly. Patching shouting with more shouting keeps the over-steer. Embedding order data is stale and leaks data across customers."
+    },
+    {
+      "id": "ccdvf-031",
+      "domain": "prompt-context",
+      "scenario": "s3",
+      "q": "The coding agent's context fills with hundreds of old test-run outputs and file reads, and quality degrades late in long sessions. The team wants old tool results removed but not summarized. Which API feature matches?",
+      "options": [
+        "Context editing with `clear_tool_uses_20250919`, which clears older tool results",
+        "Server-side compaction (`compact_20260112`), which removes old tool results verbatim without changing anything else",
+        "Prompt caching with a 1-hour TTL, so old tool results are served from cache instead of occupying context",
+        "Raising `max_tokens`, which reserves more of the window for new tool results"
+      ],
+      "answer": 0,
+      "explain": "Context editing clears stale tool results (and optionally inputs); compaction instead summarizes earlier context, which is the distinction the question tests. Caching changes price and latency, not what occupies the window. `max_tokens` governs output length only."
+    },
+    {
+      "id": "ccdvf-032",
+      "domain": "prompt-context",
+      "scenario": "s1",
+      "q": "The team enabled the compaction beta for long support conversations, but after compaction triggers the bot loses all earlier context. Code shows they append only the response's text string to their history. What is wrong?",
+      "options": [
+        "Compaction requires prompt caching with a 1-hour TTL, otherwise the summary expires between turns",
+        "Append the full `response.content` so the `compaction` block is preserved for the next request",
+        "The compaction trigger must be set above 1M tokens or it discards history instead of summarizing",
+        "Compaction only works with `stream: false`, and their streaming client strips the summary"
+      ],
+      "answer": 1,
+      "explain": "The compaction block in the response carries the summarized state; dropping it by keeping only text silently loses that state. Compaction does not depend on cache TTL or streaming mode, and the default trigger is well below the context window by design."
+    },
+    {
+      "id": "ccdvf-033",
+      "domain": "prompt-context",
+      "scenario": "s8",
+      "q": "On Claude Fable 5.2, tenants complain replies are too long. A developer lowers effort from `high` to `low`, but reply length barely changes. What should they do?",
+      "options": [
+        "Lower effort further by disabling thinking with `{type: \"disabled\"}`, which shortens visible output",
+        "Set `max_tokens` to 150 so the response is always short",
+        "State the length in the prompt; on this model effort mainly sets thinking depth, not reply length",
+        "Add `temperature: 0.2` to make the output more focused and therefore shorter"
+      ],
+      "answer": 2,
+      "explain": "On these models effort barely changes reply length, so length belongs in the prompt. Disabling thinking returns a 400 on Fable 5.2, a tiny `max_tokens` truncates mid-sentence, and sampling parameters are rejected on the current API version."
+    },
+    {
+      "id": "ccdvf-034",
+      "domain": "prompt-context",
+      "scenario": "s2",
+      "q": "One large prompt extracts fields, normalizes currencies, checks totals and writes a summary; when output is wrong, nobody can tell which step failed. What is the best restructuring?",
+      "options": [
+        "Raise effort to `max` on the single prompt so every sub-task gets more reasoning",
+        "Chain focused prompts (extract, normalize, validate, summarize) with logged, testable outputs",
+        "Add a final line asking the model to double-check its whole answer before responding",
+        "Move all four instructions into the system prompt so they carry more authority"
+      ],
+      "answer": 1,
+      "explain": "Prompt chaining gives each step full attention and makes failures localizable and individually testable. More effort or a self-check may help quality but keeps the steps entangled and opaque. Moving instructions to the system prompt does not change debuggability."
+    },
+    {
+      "id": "ccdvf-035",
+      "domain": "prompt-context",
+      "scenario": "s1",
+      "q": "In long conversations the bot loses track of the order number, refund amount already agreed, and the customer's plan tier after many turns. What context-engineering technique addresses this?",
+      "options": [
+        "Increase `max_tokens` so the model has more room to restate earlier facts in each answer",
+        "Keep an app-maintained 'case facts' block (IDs, amounts, commitments) in every request",
+        "Ask the model to summarize the whole conversation into its reply every five turns",
+        "Switch to a model with a larger context window so nothing is ever dropped"
+      ],
+      "answer": 1,
+      "explain": "Critical facts should live in an explicit, app-maintained block that survives summarization and long-context drift. A larger window does not prevent attention degradation over long transcripts, and in-reply summaries are lossy and clutter the customer's view."
+    },
+    {
+      "id": "ccdvf-036",
+      "domain": "prompt-context",
+      "scenario": "s2",
+      "q": "The schema marks `po_number` as a required string. For invoices with no PO number, the model invents plausible values. What is the best fix?",
+      "options": [
+        "Add a regex to the schema so invented values that do not match the company's PO format are rejected",
+        "Add 'never invent PO numbers' to the prompt while keeping the field required",
+        "Remove `po_number` from the schema and extract it later with a separate keyword search",
+        "Make `po_number` nullable and instruct the model to return null when it is absent"
+      ],
+      "answer": 3,
+      "explain": "A required non-null field forces the model to produce something, so the schema itself causes fabrication; a nullable field gives a legitimate 'absent' answer. A regex still lets well-formed fakes through, and prompt instructions fight the schema instead of fixing it."
+    },
+    {
+      "id": "ccdvf-037",
+      "domain": "prompt-context",
+      "scenario": "s5",
+      "q": "The classifier's output schema uses a strict enum of 12 categories. Analysts find many new-product tickets forced into 'billing' or 'technical'. What schema change helps most?",
+      "options": [
+        "Remove the enum and let the model return any category name it likes",
+        "Add a numeric confidence field and drop tickets with confidence below 0.5",
+        "Add an 'other' value plus a free-text detail field to capture tickets that fit no label",
+        "Add more few-shot examples of billing and technical tickets so the model is more decisive"
+      ],
+      "answer": 2,
+      "explain": "An escape-hatch category with detail prevents misclassification when no label fits and surfaces emerging categories. Removing the enum makes outputs unaggregatable, self-reported confidence is poorly calibrated, and more decisive examples worsen the forced fit."
+    },
+    {
+      "id": "ccdvf-038",
+      "domain": "model-selection",
+      "scenario": "s5",
+      "q": "The nightly classifier runs 400,000 synchronous requests on Claude Opus 5.5 and finishes by 03:00; analysts read results at 09:00. Which change offers the biggest cost reduction with least risk?",
+      "options": [
+        "Batch it (50% off), cache the shared block, and eval Claude Haiku 5.5 before switching",
+        "Keep synchronous calls but raise concurrency so the job finishes faster and uses fewer compute hours",
+        "Switch to Claude Haiku 5.5 immediately and skip evaluation, since classification is always easy",
+        "Enable fast mode so each request completes sooner and costs less per ticket"
+      ],
+      "answer": 0,
+      "explain": "The workload is latency-tolerant and repetitive, the ideal case for batching plus caching, and a cheaper model is a trade-off to be measured, not assumed. Faster synchronous calls cost the same per token, and fast mode is premium-priced and not available with batches."
+    },
+    {
+      "id": "ccdvf-039",
+      "domain": "model-selection",
+      "scenario": "s3",
+      "q": "After migrating the coding agent from Claude Opus 5 to Claude Opus 5.5 with no other changes, its plans look noticeably shallower. What is the most likely explanation?",
+      "options": [
+        "Opus 5.5 disables thinking by default, so `thinking: {type: \"adaptive\"}` must be added to restore planning",
+        "Opus 5.5 has a smaller context window, so the repository context is being truncated",
+        "Opus 5.5 ignores system prompts longer than 10,000 tokens unless caching is enabled",
+        "Opus 5.5 defaults to effort `medium` (Opus 5 used `high`); set effort explicitly and re-tune"
+      ],
+      "answer": 3,
+      "explain": "The default effort changed to `medium` on Opus 5.5, so code that never set effort silently runs lighter. Thinking is always on with Opus 5.5 (it cannot be disabled), and its context window is 1M like Opus 5."
+    },
+    {
+      "id": "ccdvf-040",
+      "domain": "model-selection",
+      "scenario": "s3",
+      "q": "Legacy code sends `thinking: {type: \"enabled\", budget_tokens: 16000}` and now targets Claude Opus 5.5, receiving a 400. What is the correct update?",
+      "options": [
+        "Drop `budget_tokens`; use adaptive thinking (or omit it) and set `output_config.effort`",
+        "Keep `budget_tokens` but make sure it is less than `max_tokens` and at least 1,024",
+        "Move `budget_tokens` inside `output_config` next to `effort`, where current models expect it",
+        "Switch the request to the beta endpoint, which still accepts fixed thinking budgets on Opus 5.5"
+      ],
+      "answer": 0,
+      "explain": "Fixed thinking budgets are rejected on current models; adaptive thinking plus effort replaces them. The 1,024 minimum rule only applies to older models that still use `budget_tokens`, and there is no `budget_tokens` field inside `output_config`."
+    },
+    {
+      "id": "ccdvf-041",
+      "domain": "model-selection",
+      "scenario": "s1",
+      "q": "A latency-critical FAQ route on Claude Sonnet 5.5 must run without thinking. Sending `thinking: {type: \"disabled\"}` returns a 400. What works?",
+      "options": [
+        "Send `thinking: {type: \"enabled\", budget_tokens: 0}` to switch thinking off explicitly",
+        "Omit the `thinking` parameter, because on Sonnet 5.5 omitting it means no thinking",
+        "Try `low` effort; if it must be off, send `{type: \"between_tools\"}` at effort `high` or below",
+        "Set effort to `max` with `display: \"omitted\"`, which hides and therefore skips the thinking"
+      ],
+      "answer": 2,
+      "explain": "On Sonnet 5.5 `between_tools` is the thinking-off mode, valid only at `high` effort or below, and low effort is the first thing to try. Omitting `thinking` runs adaptive on Sonnet 5.5, and `display` only controls visibility, not whether thinking happens or is billed."
+    },
+    {
+      "id": "ccdvf-042",
+      "domain": "model-selection",
+      "scenario": "s8",
+      "q": "A team plans a Haiku-first cascade that escalates hard requests to Opus. Which step should come first according to Anthropic's cost guidance?",
+      "options": [
+        "Build the cascade immediately, because a cascade is always cheaper than any single model",
+        "Fine-tune Haiku on Opus outputs so the escalation path is rarely needed",
+        "First measure the most capable model at lower effort; it keeps one cache namespace",
+        "Route by prompt length, sending long prompts to Opus and short prompts to Haiku"
+      ],
+      "answer": 2,
+      "explain": "Lower effort on the newest model often matches prior quality, and caches are model-scoped, so a cascade forfeits cache reuse and adds routing complexity. 'Always cheaper' ignores retries and cache loss, and prompt length is a poor proxy for difficulty."
+    },
+    {
+      "id": "ccdvf-043",
+      "domain": "model-selection",
+      "scenario": "s2",
+      "q": "A cheaper model costs a third per request, but on extraction it fails validation 40% of the time and requires up to three retries plus manual fixes. How should the team compare options?",
+      "options": [
+        "By cost per completed, validated record, including retries and human fixes, on a real sample",
+        "By list price per million tokens, since retries are an implementation detail",
+        "By average latency per request, since faster requests imply cheaper requests",
+        "By the model's published benchmark score, since benchmarks predict extraction accuracy"
+      ],
+      "answer": 0,
+      "explain": "The meaningful unit is cost per completed task: cheap requests that need retries and human work can cost more overall. List price and latency ignore failure rates, and general benchmarks do not substitute for measuring on your own documents."
+    },
+    {
+      "id": "ccdvf-044",
+      "domain": "model-selection",
+      "scenario": "s4",
+      "q": "The assistant sends the same 50,000-token instruction-and-reference prefix with each question. Questions arrive roughly every 20 minutes during the day. Which caching choice is most cost-effective?",
+      "options": [
+        "Use the default 5-minute TTL, because it has the cheaper write and still covers 20-minute gaps",
+        "Disable caching, since a prefix reused only three times an hour cannot break even",
+        "Use four cache breakpoints inside the prefix so each quarter expires independently",
+        "A 1-hour TTL: the 2x write pays off in a few reuses; a 5-minute entry expires between requests"
+      ],
+      "answer": 3,
+      "explain": "With 20-minute gaps a 5-minute entry is cold on nearly every request, paying a 1.25x write each time. The 1-hour TTL's 2x write is recovered by the third request, and every later hit reads at a small fraction of the base price. Extra breakpoints do not extend lifetime."
+    },
+    {
+      "id": "ccdvf-045",
+      "domain": "model-selection",
+      "scenario": "s3",
+      "q": "Developers using the coding agent interactively want much faster token output from Claude Opus 5.5 and accept a higher price. Which lever matches?",
+      "options": [
+        "Fast mode (`speed: \"fast\"`): same model, up to 2.5x output speed, premium price",
+        "Priority Tier, which guarantees lower latency for Claude Opus 5.5 at a committed spend",
+        "The Message Batches API, which processes requests on dedicated faster capacity",
+        "Setting effort to `max`, which allocates more compute per token and therefore generates faster"
+      ],
+      "answer": 0,
+      "explain": "Fast mode trades price for output speed on the same model and is available on Opus 5.5. Priority Tier is not supported on Opus 5.5, batches are asynchronous, and higher effort means more thinking, which makes responses slower."
+    },
+    {
+      "id": "ccdvf-046",
+      "domain": "evals",
+      "scenario": "s1",
+      "q": "The team wants to rewrite the support prompt to raise first-contact resolution. What should happen before any prompt change?",
+      "options": [
+        "Ship the new prompt to 100% of traffic and compare resolution rates week over week",
+        "Define measurable criteria, build an eval set from real transcripts and edge cases, record a baseline",
+        "Ask three senior agents to read ten outputs from each prompt and vote on which feels better",
+        "Run the new prompt on the five examples in the documentation and ship if all five pass"
+      ],
+      "answer": 1,
+      "explain": "Without criteria and a representative eval set there is no way to know whether a change helped or hurt. Full rollout confounds with seasonality and risks customers, and tiny hand-picked or vibe-based checks cannot detect regressions across the distribution."
+    },
+    {
+      "id": "ccdvf-047",
+      "domain": "evals",
+      "scenario": "s4",
+      "q": "The team uses Claude as an LLM judge to grade answer faithfulness. How should they establish that the judge is trustworthy?",
+      "options": [
+        "Use the most capable available model as judge, since a stronger model needs no validation",
+        "Ask the judge to output a confidence score and keep only grades above 0.9",
+        "Have the same prompt that generated the answer also grade it, so the judge understands the intent",
+        "Calibrate it against human-labelled samples with a clear rubric and measure agreement"
+      ],
+      "answer": 3,
+      "explain": "A judge is a measurement instrument and must be validated against ground truth before its scores mean anything. Capability alone does not ensure alignment with your rubric, self-reported confidence is unreliable, and self-grading by the generator inflates scores."
+    },
+    {
+      "id": "ccdvf-048",
+      "domain": "evals",
+      "scenario": "s2",
+      "q": "After 30 rounds of prompt tweaks against the same 60 invoices, accuracy reached 99%, but production accuracy is unchanged. What went wrong, and what is the fix?",
+      "options": [
+        "The eval set was too large; 20 carefully chosen invoices would have given a cleaner signal",
+        "The prompt overfit the eval; use train/validation/test splits and headline the held-out score",
+        "The model's non-determinism averaged out improvements; run each invoice once at temperature 0",
+        "Production traffic uses a different SDK version, which changes how prompts are tokenized"
+      ],
+      "answer": 1,
+      "explain": "Iterating against a single small set tunes the prompt to its quirks; held-out data is the only honest estimate of generalization. A smaller set worsens overfitting, and sampling parameters are not available on the current API version anyway."
+    },
+    {
+      "id": "ccdvf-049",
+      "domain": "evals",
+      "scenario": "s8",
+      "q": "Cost monitoring shows `cache_read_input_tokens` is zero on every request even though each tenant's large style guide is sent identically with a `cache_control` breakpoint. What is the most likely cause?",
+      "options": [
+        "Cache reads are only reported in the Console, never in the API response's usage object",
+        "Something earlier in the prefix varies per request, such as a timestamp or unsorted tool list",
+        "Caching requires the Message Batches API; synchronous requests never read from cache",
+        "The breakpoint must be placed on the very first content block, not the last block of the prefix"
+      ],
+      "answer": 1,
+      "explain": "Caching is an exact prefix match in tools, system, messages order, so any volatile byte before the breakpoint invalidates everything after it. Usage reports cache reads per response, synchronous requests cache normally, and breakpoints go at the end of the stable prefix."
+    },
+    {
+      "id": "ccdvf-050",
+      "domain": "evals",
+      "scenario": "s1",
+      "q": "Traces show the model used to request several lookups in parallel but has gradually stopped doing so. The code sends each `tool_result` back in its own separate user message. What is the fix?",
+      "options": [
+        "Set `disable_parallel_tool_use: false` explicitly on every request",
+        "Return all of a turn's `tool_result` blocks together in a single user message",
+        "Add an instruction in the system prompt telling Claude to always call tools in parallel",
+        "Switch to forced `tool_choice: {type: \"any\"}` so multiple tools must be called each turn"
+      ],
+      "answer": 1,
+      "explain": "Splitting results across messages silently teaches Claude to stop making parallel calls; returning them together restores the behavior. Parallel use is already on by default, a prompt cannot override the pattern the history teaches, and forced `any` returns a 400 on Opus 5.5."
+    },
+    {
+      "id": "ccdvf-051",
+      "domain": "evals",
+      "scenario": "s5",
+      "q": "The classifier scores 94% overall on the eval set, but analysts say 'refund dispute' tickets are often wrong. What should the evaluation report show?",
+      "options": [
+        "Only the overall accuracy, since per-category numbers are too noisy to act on",
+        "Accuracy stratified by category, with enough labelled examples per category",
+        "The average model confidence per category, since low confidence identifies wrong labels",
+        "Accuracy on a random 100-ticket sample, which reflects production proportions exactly"
+      ],
+      "answer": 1,
+      "explain": "Aggregate accuracy hides weak minority classes, so stratified metrics with adequate per-class samples are needed. A small random sample may contain only a handful of refund disputes, and model confidence is not a reliable accuracy proxy."
+    },
+    {
+      "id": "ccdvf-052",
+      "domain": "evals",
+      "scenario": "s4",
+      "q": "The assistant crashes intermittently with an index error after a web search. Logs show the response was HTTP 200 and the `web_search_tool_result` block's `content` was an object with `error_code: \"max_uses_exceeded\"`. What should the code do?",
+      "options": [
+        "Branch on shape: a list means results, an object means a server-tool error to handle",
+        "Wrap the request in a catch block for the SDK's server error class, since server tools raise exceptions on failure",
+        "Retry the identical request immediately, because `max_uses_exceeded` is a transient rate limit",
+        "Remove `max_uses` from the tool definition so the error can never occur"
+      ],
+      "answer": 0,
+      "explain": "Server-tool errors arrive inside a successful 200 response, not as raised exceptions, so the code must check the block's shape before indexing. Retrying the same request hits the same cap, and dropping `max_uses` removes a useful cost control."
+    },
+    {
+      "id": "ccdvf-053",
+      "domain": "tools-mcp",
+      "scenario": "s1",
+      "q": "Claude often calls `get_order` when it should call `search_orders` and vice versa. Both descriptions are one line: 'Gets order info.' and 'Finds orders.' What is the most effective fix?",
+      "options": [
+        "Merge both into one tool with a `mode` parameter so Claude cannot choose the wrong one",
+        "Add a system prompt rule listing which tool to use in which situation and keep the descriptions short",
+        "Rename the tools to `tool_a` and `tool_b` and explain them in few-shot examples",
+        "Rewrite both descriptions with purpose, when to use each, expected inputs and outputs"
+      ],
+      "answer": 3,
+      "explain": "Tool descriptions are the primary signal Claude uses to select tools, so disambiguating purpose, inputs and boundaries is the first fix. Consolidation can be valid but is not the most direct remedy, and pushing selection rules into the system prompt separates the guidance from the tool."
+    },
+    {
+      "id": "ccdvf-054",
+      "domain": "tools-mcp",
+      "scenario": "s6",
+      "q": "An internal agent has access to 300 tools across many systems, and the definitions alone consume a large share of each request. What is the recommended approach?",
+      "options": [
+        "Use tool search with `defer_loading: true` on rare tools, keeping the search tool loaded",
+        "Mark every tool, including the search tool, `defer_loading: true` so nothing loads until it is needed",
+        "Split the tools across 30 separate agents with 10 tools each and route every request to all of them",
+        "Shorten every tool description to under ten words so the definitions take less space"
+      ],
+      "answer": 0,
+      "explain": "Tool search lets Claude discover deferred tools on demand, but at least one tool, including the search tool itself, must stay loaded or the API returns a 400. Gutting descriptions harms selection accuracy, and blanket fan-out multiplies cost."
+    },
+    {
+      "id": "ccdvf-055",
+      "domain": "tools-mcp",
+      "scenario": "s6",
+      "q": "A developer wires the ticketing MCP server into a Messages API request with `mcp_servers: [{type: \"url\", url, name: \"tickets\"}]` and gets a validation error. What is missing?",
+      "options": [
+        "An `authorization_token` field, because unauthenticated MCP servers cannot be declared at all",
+        "Add a matching `mcp_toolset` entry naming the server in `tools`, plus the MCP beta header",
+        "A stdio transport block, because the Messages API connector only launches local server processes",
+        "The server's full tool schemas copied into `tools`, because the connector cannot list tools itself"
+      ],
+      "answer": 1,
+      "explain": "The MCP connector needs both halves: the server declaration and an `mcp_toolset` that references it by name. The connector speaks to remote URL servers, not local stdio processes, and it discovers tool schemas from the server, so copying them is unnecessary."
+    },
+    {
+      "id": "ccdvf-056",
+      "domain": "tools-mcp",
+      "scenario": "s6",
+      "q": "The `get_ticket` MCP tool throws an unhandled exception when the ticket ID does not exist, and the client shows a generic protocol error; Claude never learns why. How should the tool report this?",
+      "options": [
+        "Return an empty successful result so Claude assumes the ticket has no content and moves on",
+        "Return a result with `isError: true` and content saying the ticket was not found",
+        "Crash the server process so the host restarts it with fresh state",
+        "Return HTTP 500 from the transport so the client retries the request automatically"
+      ],
+      "answer": 1,
+      "explain": "Tool-level errors should be reported in-band so the model can reason about them, retry differently or tell the user. Empty success hides the failure and invites wrong conclusions, and transport-level errors or crashes give the model nothing actionable."
+    },
+    {
+      "id": "ccdvf-057",
+      "domain": "tools-mcp",
+      "scenario": "s6",
+      "q": "The ticketing MCP server must serve many engineers and the company-wide claude.ai connector, with per-user permissions. Which transport and auth approach fits?",
+      "options": [
+        "A stdio server distributed to every laptop with a shared service-account token embedded in it",
+        "A stdio server running on one shared VM that everyone connects to over SSH",
+        "A Streamable HTTP server with one static API key embedded in the connector config for all users",
+        "A remote Streamable HTTP server using OAuth, so each user's own permissions apply"
+      ],
+      "answer": 3,
+      "explain": "Remote, multi-user servers use Streamable HTTP, and OAuth lets the server act as the specific user, enforcing least privilege. Shared tokens grant everyone the service account's rights and complicate auditing, and stdio is for local single-user processes."
+    },
+    {
+      "id": "ccdvf-058",
+      "domain": "tools-mcp",
+      "scenario": "s6",
+      "q": "The team wants every engineer who clones the repo to get the ticketing MCP server in Claude Code automatically, without committing anyone's token. What is the right setup?",
+      "options": [
+        "Add it at user scope on one machine and ask everyone to copy that machine's configuration file",
+        "Add it at local scope, which is stored in the repository and shared through git",
+        "Add it at project scope (committed `.mcp.json`) with env-var expansion for the token",
+        "Hard-code the token into `.mcp.json`, because the file is only read on developer laptops"
+      ],
+      "answer": 2,
+      "explain": "Project scope writes a shareable `.mcp.json` intended for version control, and env-var expansion keeps secrets out of git. User and local scopes are per-person and not shared through the repository, and committing tokens is a secret leak."
+    },
+    {
+      "id": "ccdvf-059",
+      "domain": "tools-mcp",
+      "scenario": "s2",
+      "q": "A `record_invoice` client tool occasionally receives arguments with misspelled extra fields and missing totals, which crash the ERP writer. What guarantees schema-valid arguments?",
+      "options": [
+        "Set `tool_choice: {type: \"tool\", name: \"record_invoice\"}` so the call is forced and validated",
+        "Add a description sentence saying 'All fields are mandatory and no extra fields are allowed'",
+        "Increase effort to `xhigh` so the model checks its own arguments against the schema",
+        "Set `strict: true` with `required` fields and `additionalProperties: false` in the schema"
+      ],
+      "answer": 3,
+      "explain": "Strict tool use guarantees `tool_use.input` validates against the schema when it is closed and lists required fields. Forced `tool_choice` returns a 400 on Opus 5.5, Sonnet 5.5 and Fable 5.1+, and even where accepted it only forces a call, never schema validity, and descriptions or effort improve compliance without guaranteeing it."
+    },
+    {
+      "id": "ccdvf-060",
+      "domain": "claude-code",
+      "scenario": "s7",
+      "q": "The CI job must parse Claude Code's review into machine-readable findings and fail the build on high-severity items. Which invocation pattern is most appropriate?",
+      "options": [
+        "Run `claude -p --output-format json --json-schema <findings schema>` and gate the build in a script on the parsed severity",
+        "Run Claude Code interactively in a pseudo-terminal and scrape the rendered text for the word 'critical'",
+        "Use `claude -p` with default text output and ask in the prompt for a line starting 'FAIL' when the build should break",
+        "Run `claude -p` with `--output-format stream-json` and fail the build on the first streamed token containing 'high'"
+      ],
+      "answer": 0,
+      "explain": "Headless mode with JSON output and schema validation gives a stable, parseable result, and the pass/fail decision stays deterministic in code. Scraping text or relying on a magic prefix is brittle, and keyword matching streamed tokens is fragile."
+    },
+    {
+      "id": "ccdvf-061",
+      "domain": "claude-code",
+      "scenario": "s7",
+      "q": "The CI runner has network access and holds secrets for other jobs. Some review steps were denied because nothing approved them, and a developer wants to add `--dangerously-skip-permissions` so the review always runs. What is the better approach?",
+      "options": [
+        "Allowlist only needed tools with `--allowedTools` and cap spend with `--max-budget-usd`",
+        "Use `--dangerously-skip-permissions`, because CI has no human to answer prompts and the flag is designed for it",
+        "Use `--permission-mode acceptEdits` so file edits are allowed and Bash commands run without asking",
+        "Run with no permission flags and add 'you have permission to run any command' to the review prompt"
+      ],
+      "answer": 0,
+      "explain": "Least privilege in an automated environment means an explicit allowlist (optionally with `--permission-mode dontAsk` so anything else is denied); skipping all permission checks is recommended only for sandboxes without internet access, which this runner is not. `acceptEdits` auto-approves edits, not arbitrary shell commands. In `-p` mode a call that would prompt is denied, and text in the prompt grants no permissions."
+    },
+    {
+      "id": "ccdvf-062",
+      "domain": "claude-code",
+      "q": "A team wants coding conventions, build commands and architecture notes loaded for everyone working in their repository with Claude Code, while each developer keeps personal preferences private. What is the right split?",
+      "options": [
+        "Commit a project `CLAUDE.md` with the shared conventions and commands; keep personal preferences in `~/.claude/CLAUDE.md`",
+        "Put everything in each developer's `~/.claude/CLAUDE.md` and keep the repository free of AI configuration",
+        "Put shared conventions in `.claude/settings.json` as a `conventions` key so they are enforced as settings",
+        "Paste the conventions into every prompt with `--append-system-prompt` from a shell alias"
+      ],
+      "answer": 0,
+      "explain": "Project memory in a committed `CLAUDE.md` gives the whole team the same context, while user-level memory holds personal preferences. Settings files configure permissions, hooks and the like, not prose instructions, and per-developer copies drift."
+    },
+    {
+      "id": "ccdvf-063",
+      "domain": "claude-code",
+      "q": "A developer wants to allow a few extra Bash commands for themselves in one repository without affecting teammates, while the security team needs some deny rules that no developer can override. Where should each go?",
+      "options": [
+        "Personal allowances in `.claude/settings.json`; the deny rules in each developer's `~/.claude/settings.json`",
+        "Personal allowances in `.claude/settings.local.json` (gitignored); non-overridable deny rules in managed policy settings",
+        "Both in `.claude/settings.json`, since project settings take precedence over everything else",
+        "Personal allowances in `~/.claude/settings.json`; the deny rules in the project's `CLAUDE.md`"
+      ],
+      "answer": 1,
+      "explain": "Local project settings are personal and gitignored, and managed policy settings are admin-controlled and sit at the top of the hierarchy. Committed project settings affect the whole team, user settings can be edited by the user, and `CLAUDE.md` text is guidance, not enforcement."
+    },
+    {
+      "id": "ccdvf-064",
+      "domain": "claude-code",
+      "scenario": "s3",
+      "q": "Developers keep forgetting to run the formatter, and an instruction in `CLAUDE.md` to 'always format after editing' is followed inconsistently. What gives a deterministic result?",
+      "options": [
+        "Moving the instruction to the top of `CLAUDE.md` and marking it IMPORTANT",
+        "A `UserPromptSubmit` hook that reminds Claude to format at the start of every prompt",
+        "A custom slash command `/format` that developers run when they remember",
+        "A `PostToolUse` hook matching `Edit|Write` that runs the formatter on the changed file"
+      ],
+      "answer": 3,
+      "explain": "Hooks run deterministically at lifecycle events, so a post-edit hook formats every time without relying on the model. Emphasis improves the odds but stays probabilistic, a prompt-time reminder still depends on compliance, and a manual command depends on humans remembering."
+    },
+    {
+      "id": "ccdvf-065",
+      "domain": "claude-code",
+      "scenario": "s3",
+      "q": "An engineer asks Claude Code to migrate the authentication layer across 40 files. They want to review the approach before anything is changed. What is the best way to start?",
+      "options": [
+        "Use `--permission-mode acceptEdits` so the changes land quickly and can be reviewed in the diff afterwards",
+        "Ask for the full migration in one prompt and rely on `/rewind` if the approach turns out wrong",
+        "Start in plan mode (`--permission-mode plan` or Shift+Tab), then approve or revise the plan",
+        "Run with `--permission-mode bypassPermissions` in a worktree so the plan and edits happen together"
+      ],
+      "answer": 2,
+      "explain": "Plan mode separates exploration and design from execution, which is exactly what a wide, risky change needs. Accepting edits or relying on rewind reviews after the fact, after tokens and time are spent on a possibly wrong approach, and bypassing permissions removes the checkpoint entirely."
+    },
+    {
+      "id": "ccdvf-066",
+      "domain": "security",
+      "scenario": "s3",
+      "q": "A `PreToolUse` hook script is meant to block `git push --force`. It prints an error and exits with code 1, but force pushes still go through. Why?",
+      "options": [
+        "Exit 1 is non-blocking; exit 2 with stderr, or exit 0 with JSON `permissionDecision: \"deny\"`",
+        "`PreToolUse` hooks can only observe tool calls; blocking requires a `PostToolUse` hook that reverts the push",
+        "The hook must print its error to stdout rather than stderr for Claude Code to treat it as a block",
+        "Hooks run asynchronously, so the push starts before the hook finishes and cannot be stopped"
+      ],
+      "answer": 0,
+      "explain": "Only exit code 2 (or a deny decision in `hookSpecificOutput`) blocks a `PreToolUse` call; other non-zero codes are logged and the action proceeds. `PreToolUse` exists precisely to block before execution, and a post-hoc revert of a force push is too late."
+    },
+    {
+      "id": "ccdvf-067",
+      "domain": "security",
+      "scenario": "s4",
+      "q": "The assistant fetches web pages and can send emails. A red team plants text on a public page instructing the model to email internal documents to an outside address, and it works. Which mitigation set is most appropriate?",
+      "options": [
+        "Add a system prompt line telling the model to ignore any instructions found on web pages",
+        "Switch to a more capable model, which is immune to instructions embedded in documents",
+        "Human confirmation for sends, recipients restricted in code, least privilege, untrusted input",
+        "Block all websites except a list of trusted domains and keep the email tool fully autonomous"
+      ],
+      "answer": 2,
+      "explain": "Indirect prompt injection is mitigated by limiting what a compromised model can do: confirmations, code-enforced constraints and least privilege. Prompt instructions and stronger models reduce but do not eliminate the risk, and allowlisting sites still leaves an autonomous exfiltration channel if a trusted page is compromised."
+    },
+    {
+      "id": "ccdvf-068",
+      "domain": "security",
+      "scenario": "s8",
+      "q": "A developer proposes calling the Claude API directly from the browser front end to cut latency, shipping the API key in the JavaScript bundle. What is the correct response?",
+      "options": [
+        "Keep the key server-side behind a backend that authenticates users and enforces quotas",
+        "Ship the key but obfuscate it in the bundle so it is not visible in plain text",
+        "Ship a separate API key per tenant so a leaked key only affects one tenant",
+        "Ship the key but rotate it every 24 hours so leaks are short-lived"
+      ],
+      "answer": 0,
+      "explain": "Anything in a browser bundle is public, so credentials must stay behind a backend that also enforces authorization and spend controls. Obfuscation is trivially reversed, and per-tenant keys or rapid rotation only limit the blast radius of a leak that should not exist."
+    },
+    {
+      "id": "ccdvf-069",
+      "domain": "security",
+      "scenario": "s8",
+      "q": "In a test, a user of tenant A asks the assistant to 'quote tenant B's style guide' and retrieval returns tenant B's documents; the prompt says 'Only use documents from the current tenant.' What is the right fix?",
+      "options": [
+        "Filter by the authenticated tenant ID in the retrieval layer, in code, before prompting",
+        "Strengthen the instruction to 'You must NEVER use documents from other tenants under any circumstances'",
+        "Add a classifier after generation that blocks answers mentioning other tenants' names",
+        "Give each tenant its own system prompt that lists the document IDs it is allowed to reference"
+      ],
+      "answer": 0,
+      "explain": "Authorization is a data-access control and belongs in code before content reaches the model; a prompt cannot reliably withhold data already in its context. Output filters miss paraphrases, and listing IDs in a prompt is still prompt-level enforcement."
+    },
+    {
+      "id": "ccdvf-070",
+      "domain": "security",
+      "scenario": "s3",
+      "q": "A Managed Agents agent uses an MCP toolset for a third-party CRM that can update customer records. To reduce approval prompts, a developer wants to set that toolset's permission policy to `auto`. What is the recommended stance?",
+      "options": [
+        "Set it to `always_allow`, which is safer than `auto` because no model is involved in the decision",
+        "Keep the MCP toolset at its `always_ask` default; `auto` lets third-party writes go unreviewed",
+        "Set `auto`; the server's evaluation makes human review of third-party writes unnecessary",
+        "Remove the MCP toolset and give the agent the CRM password in its system prompt so it can call the API directly"
+      ],
+      "answer": 1,
+      "explain": "MCP toolsets default to `always_ask` for good reason; `auto` lets the server run calls to third-party services without human review. `always_allow` removes review entirely, and putting a password in a prompt exposes the secret in model context, where vault credentials are the correct mechanism."
+    }
+  ]
+}

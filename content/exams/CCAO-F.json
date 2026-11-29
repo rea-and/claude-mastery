@@ -1,0 +1,825 @@
+{
+  "cert": "CCAO-F",
+  "title": "Claude Certified Associate — Foundations",
+  "minutes": 120,
+  "scenarios": [
+    {
+      "id": "s1",
+      "title": "Northwind Consulting rollout",
+      "description": "Northwind, a 60-person management consultancy, has just moved from individual Pro accounts to a Claude Team plan. Consultants produce client memos, decks and market analyses. Partners worry about accuracy of client-facing figures and about client confidentiality."
+    },
+    {
+      "id": "s2",
+      "title": "Harbor Health operations team",
+      "description": "Harbor Health is a regional hospital network using Claude Enterprise for administrative work (policies, scheduling, vendor management). Its AI policy forbids patient data in Claude unless a use case is approved by the privacy office and the HIPAA-ready configuration applies. The HIPAA-ready configuration is not enabled."
+    },
+    {
+      "id": "s3",
+      "title": "Brightline Retail marketing",
+      "description": "Brightline's six-person marketing team uses Claude for campaign copy, competitor research and weekly performance reporting from spreadsheet exports. Output quality has been inconsistent across team members."
+    },
+    {
+      "id": "s4",
+      "title": "Civic Services procurement office",
+      "description": "A city procurement office uses Claude on an Enterprise plan to help review supplier bids, draft evaluation summaries and answer staff questions about procurement rules. Final award decisions must be made and documented by the evaluation committee."
+    }
+  ],
+  "questions": [
+    {
+      "id": "ccaof-001",
+      "domain": "prompting",
+      "scenario": "s3",
+      "q": "A Brightline copywriter asks Claude to 'write an email for the spring sale' and gets bland, overly long copy. She knows the audience (lapsed customers), the offer (20% off outdoor furniture until 31 March) and the brand's preferred tone. What should she do first?",
+      "options": [
+        "Add audience, offer, deadline, tone, length and a sample",
+        "Ask Claude to make the copy 'far more engaging and punchy'",
+        "Switch to the most capable model and resend the same request",
+        "Generate ten versions and pick whichever reads best"
+      ],
+      "answer": 0,
+      "explain": "The output is generic because the prompt lacks the information Claude needs. Supplying audience, offer, constraints and an example fixes the cause. A bigger model, vague adjectives or brute-force regeneration don't add the missing context."
+    },
+    {
+      "id": "ccaof-002",
+      "domain": "prompting",
+      "q": "An analyst pastes a 40-page vendor contract into a chat with the question 'What are the termination rights?'. Answers sometimes blur the contract text with her own notes, which she pasted in the same message. What change best improves reliability?",
+      "options": [
+        "Ask the same question three times and compare the answers given",
+        "Shorten the contract by deleting sections she thinks are irrelevant",
+        "Rephrase the question with capital letters for the key legal terms",
+        "Put contract and notes in separate tagged sections, question last"
+      ],
+      "answer": 3,
+      "explain": "Separating materials with clear labels (for example XML-style tags), and putting long documents first with the question last, helps Claude tell sources apart and ground its answer. Deleting sections risks removing relevant clauses, and capitals don't add structure."
+    },
+    {
+      "id": "ccaof-003",
+      "domain": "prompting",
+      "q": "A project manager needs a risk register, a stakeholder summary and a draft steering-committee email from a long set of meeting notes. The single combined prompt produces a muddled result. What is the best approach?",
+      "options": [
+        "Ask for all three again in a more formal register",
+        "Break it into steps, reviewing each before the next",
+        "Request a much longer response so everything fits",
+        "Upload the notes again in case they were truncated"
+      ],
+      "answer": 1,
+      "explain": "Decomposing a complex request into sequential steps (extract risks, then summarise stakeholders, then draft the email from those reviewed outputs) improves quality and lets the human check each stage. Tone and length don't fix muddled scope."
+    },
+    {
+      "id": "ccaof-004",
+      "domain": "prompting",
+      "q": "A policy team wants Claude to classify incoming staff questions into five categories, but borderline questions keep being misfiled. What is the most effective prompt improvement?",
+      "options": [
+        "Remove category definitions to give Claude more freedom",
+        "Tell Claude to pick the most common category if unsure",
+        "Tell Claude the task is extremely important",
+        "Add varied labelled examples, incl. borderline ones"
+      ],
+      "answer": 3,
+      "explain": "Diverse examples, especially edge cases with the right label, are the strongest lever for ambiguous classification. Emphasis doesn't add information, and defaulting to the most common class hides errors."
+    },
+    {
+      "id": "ccaof-005",
+      "domain": "prompting",
+      "scenario": "s1",
+      "q": "A Northwind consultant wants Claude to summarise a client's annual report without inventing facts. Which instruction best reduces fabrication?",
+      "options": [
+        "Use only the report, quote it, and flag gaps",
+        "Write confidently so the client trusts the summary",
+        "Fill any gaps with typical industry figures for completeness",
+        "Keep the summary under 100 words to limit room for error"
+      ],
+      "answer": 0,
+      "explain": "Grounding in the provided source, extracting quotes and explicitly allowing 'not covered in the report' reduce hallucination. Filling gaps with typical figures invites fabrication, and a short length limit doesn't prevent it."
+    },
+    {
+      "id": "ccaof-006",
+      "domain": "prompting",
+      "q": "A manager tells Claude: 'Never use jargon. NEVER use passive voice. DON'T be long.' The output is stilted and oddly short. What is the better way to instruct Claude?",
+      "options": [
+        "Switch to a different style preset and keep the rules",
+        "State audience, goal and target length, with reasons",
+        "Add more capitalised rules covering the remaining issues",
+        "Remove all instructions and let Claude decide entirely"
+      ],
+      "answer": 1,
+      "explain": "Modern models respond best to clear, positive guidance with context and motivation (who it's for and why), not shouted prohibitions, which can cause over-correction. Removing all guidance loses the requirements."
+    },
+    {
+      "id": "ccaof-007",
+      "domain": "prompting",
+      "q": "Claude produced a solid first draft of a training guide, but section 3 misunderstands the approval process. What is the most efficient next step?",
+      "options": [
+        "Ask Claude to rewrite the whole guide to be more accurate",
+        "Accept the draft and correct section 3 after publishing",
+        "Give targeted feedback on section 3 with the right process",
+        "Start a new chat and re-explain the entire task from scratch"
+      ],
+      "answer": 2,
+      "explain": "Iterating on the specific gap, with the correct information, is efficient and preserves the good parts. Full rewrites risk new errors, and publishing known errors fails diligence."
+    },
+    {
+      "id": "ccaof-008",
+      "domain": "prompting",
+      "scenario": "s4",
+      "q": "A procurement officer asks Claude to draft a bid evaluation summary. Committee rules say any scoring recommendation must be marked for committee decision. How should this be built into the prompt?",
+      "options": [
+        "Leave scoring out of the prompt and add it manually later",
+        "Trust Claude to know procurement norms without being told",
+        "Ask Claude to pick the winning bid so the summary is complete",
+        "Require scoring ideas be labelled 'For committee decision'"
+      ],
+      "answer": 3,
+      "explain": "Approval points and constraints should be stated explicitly in the prompt so outputs flag what needs human decision. Letting Claude make the award breaks the rule that the committee decides."
+    },
+    {
+      "id": "ccaof-009",
+      "domain": "evaluation",
+      "scenario": "s1",
+      "q": "A Northwind memo drafted with Claude states that a competitor 'holds 31% market share (Gartner, 2025)'. The memo goes to a client tomorrow and firm policy requires verified figures. What should the consultant do?",
+      "options": [
+        "Confirm it in the cited report or another authoritative source",
+        "Add a footnote saying the figure came from an AI assistant",
+        "Ask Claude to confirm the figure and name its source",
+        "Round the figure to 'about 30%' to reduce precision risk"
+      ],
+      "answer": 0,
+      "explain": "Verification means checking an authoritative primary source. Self-confirmation is not evidence, disclaimers don't meet the policy, and rounding keeps an unverified claim."
+    },
+    {
+      "id": "ccaof-010",
+      "domain": "evaluation",
+      "q": "Claude's project update converts the note 'vendor aims to deliver in May, not yet confirmed' into 'the vendor will deliver in May'. What type of error is this?",
+      "options": [
+        "An unsupported escalation of certainty",
+        "A length violation against the brief",
+        "A tone mismatch for the stakeholder audience",
+        "A formatting error in the update"
+      ],
+      "answer": 0,
+      "explain": "The output changed a tentative statement into a commitment, misrepresenting the source. Fidelity checks must catch dropped conditions and hedges, which create real business risk."
+    },
+    {
+      "id": "ccaof-011",
+      "domain": "evaluation",
+      "q": "An HR coordinator receives a Claude-written policy summary that cites 'Section 7.3' for a parental-leave rule. What is the most reliable way to evaluate it?",
+      "options": [
+        "Open Section 7.3 and confirm it supports the claim",
+        "Assume it's correct because a section number is given",
+        "Ask Claude whether Section 7.3 really contains the rule",
+        "Compare it with a second summary from another chat"
+      ],
+      "answer": 0,
+      "explain": "Citations can be wrong or point to text that doesn't support the claim. Checking the cited passage directly is the only reliable confirmation. A second AI summary isn't a primary source."
+    },
+    {
+      "id": "ccaof-012",
+      "domain": "evaluation",
+      "q": "Which Claude output most clearly requires accountable human review before use?",
+      "options": [
+        "A draft reply to a regulator about an incident",
+        "A reformatted list of this week's meeting attendees",
+        "A summary of a public blog post for personal reading",
+        "Brainstormed names for an internal team offsite"
+      ],
+      "answer": 0,
+      "explain": "Consequential, external, legally significant communications need accountable human review. The other items are low-stakes and easily corrected."
+    },
+    {
+      "id": "ccaof-013",
+      "domain": "evaluation",
+      "scenario": "s3",
+      "q": "Claude's weekly performance report for Brightline says email revenue rose 18%. The marketer notices the spreadsheet export had a duplicated week. What should happen next?",
+      "options": [
+        "Add a caveat to the report that the data may contain errors",
+        "Fix the source data, re-run, and recheck the figures",
+        "Publish anyway, since the trend direction is probably right",
+        "Ask Claude to adjust the 18% down by an estimated amount"
+      ],
+      "answer": 1,
+      "explain": "Errors in input data propagate into outputs. Correct the source, recompute (ideally with code execution) and verify. Estimating an adjustment or adding a caveat leaves known errors in place."
+    },
+    {
+      "id": "ccaof-014",
+      "domain": "evaluation",
+      "q": "A strategy lead asks Claude to critique her market-entry plan, and Claude replies that it is 'excellent and well thought out' with minor tweaks. She suspects it is being too agreeable. What is the best follow-up?",
+      "options": [
+        "Ask for the three strongest objections a sceptic would raise",
+        "Open a different chat and paste the plan in again unchanged",
+        "Accept the praise, since Claude evaluates plans objectively",
+        "Ask Claude to rate the plan on a scale from 1 to 10 instead"
+      ],
+      "answer": 0,
+      "explain": "Models can be sycophantic. Explicitly requesting critique and counter-arguments surfaces weaknesses. A numeric rating or a fresh chat doesn't necessarily change the agreeable framing."
+    },
+    {
+      "id": "ccaof-015",
+      "domain": "evaluation",
+      "q": "Claude summarises customer feedback and reports that 'most customers are satisfied', but the summary quotes only positive comments. What should the reviewer check?",
+      "options": [
+        "Whether negative and neutral feedback was left out",
+        "Whether Claude used British or American spelling",
+        "Whether the summary is shorter than the original",
+        "Whether the summary is formatted as bullet points"
+      ],
+      "answer": 0,
+      "explain": "Evaluation includes completeness and balance. Selective quoting can produce misleading conclusions, so check representativeness against the full source."
+    },
+    {
+      "id": "ccaof-016",
+      "domain": "evaluation",
+      "scenario": "s4",
+      "q": "Claude's bid summary states that Supplier B 'meets all mandatory requirements'. The officer sees that Supplier B's insurance certificate is missing from the bid package. What should she do?",
+      "options": [
+        "Trust the summary, since Claude reviewed every document in the package",
+        "Correct it, flag the missing certificate, recheck other claims",
+        "Regenerate the summary until the compliance issue no longer appears",
+        "Keep the summary unchanged and mention the gap verbally to the committee"
+      ],
+      "answer": 1,
+      "explain": "A verified discrepancy must be corrected and documented, and it signals that other claims need checking. Regenerating doesn't verify anything, and verbal-only notes undermine the record."
+    },
+    {
+      "id": "ccaof-017",
+      "domain": "evaluation",
+      "q": "Claude, with web search on, answers a question about a regulation that changed last month and cites a two-year-old article. What is the right interpretation?",
+      "options": [
+        "It's current, because a citation is present",
+        "The regulation probably wasn't changed after all",
+        "It may be outdated; check the current official source",
+        "Web search guarantees the newest information is used"
+      ],
+      "answer": 2,
+      "explain": "A citation's date and authority matter. Recent changes need confirmation against current official sources, and web search doesn't guarantee recency or correctness."
+    },
+    {
+      "id": "ccaof-018",
+      "domain": "evaluation",
+      "q": "A communications manager must adapt a technical incident summary for customers. Claude's version is accurate but full of internal system names. Which evaluation criterion is failing?",
+      "options": [
+        "Data privacy",
+        "Factual accuracy",
+        "Audience fit",
+        "Citation quality"
+      ],
+      "answer": 2,
+      "explain": "Output must suit its audience and purpose. Accurate content with internal jargon fails audience fit and needs adapting, while facts stay preserved."
+    },
+    {
+      "id": "ccaof-019",
+      "domain": "evaluation",
+      "q": "Which practice best supports the AI Fluency competency of Discernment?",
+      "options": [
+        "Writing longer, more detailed prompts for every request",
+        "Sharing outputs quickly so colleagues can react early",
+        "Using the largest available model for every single task",
+        "Assessing output, reasoning and behaviour before relying on it"
+      ],
+      "answer": 3,
+      "explain": "Discernment is critically assessing the product (output), the process (reasoning) and Claude's performance (behaviour). Speed, model size and prompt length are unrelated to it."
+    },
+    {
+      "id": "ccaof-020",
+      "domain": "evaluation",
+      "scenario": "s2",
+      "q": "A Harbor Health administrator uses Claude to draft a staff-facing summary of a new visitor policy. Who should be accountable for the final content?",
+      "options": [
+        "Nobody, as it's an internal document",
+        "The policy owner who approves it",
+        "The IT team running the Claude rollout",
+        "Claude, because it produced the draft"
+      ],
+      "answer": 1,
+      "explain": "Humans remain accountable for AI-assisted outputs. The appropriate policy owner reviews and approves. Tools and IT administrators don't own content decisions."
+    },
+    {
+      "id": "ccaof-021",
+      "domain": "evaluation",
+      "q": "A team wants a quick way to check Claude's monthly KPI commentary for consistency. Which approach is most effective?",
+      "options": [
+        "Ask Claude at the end of each report: 'is everything correct?'",
+        "Read only the first paragraph of each report to save time",
+        "Use a checklist tying each figure and claim to the source data",
+        "Have Claude rewrite the commentary in a more formal register"
+      ],
+      "answer": 2,
+      "explain": "A simple rubric or checklist turns evaluation into a repeatable process tied to the source data. Self-checks and partial reading miss errors."
+    },
+    {
+      "id": "ccaof-022",
+      "domain": "fundamentals",
+      "q": "Claude confidently gives a specific statistic for a niche market with no source, and the figure turns out to be invented. Why does this happen?",
+      "options": [
+        "It generates plausible text, which can include fluent false claims",
+        "Claude retrieves numbers from a hidden database that may be outdated",
+        "The statistic came from a hidden system prompt written by Anthropic",
+        "Claude deliberately invents numbers when users seem to be in a hurry"
+      ],
+      "answer": 0,
+      "explain": "LLMs predict likely text. Without grounding, they can produce plausible but false specifics (hallucinations). That is why verification and sources matter."
+    },
+    {
+      "id": "ccaof-023",
+      "domain": "fundamentals",
+      "q": "A team needs fast, low-cost drafts of thousands of short, routine replies, and separately a deep analysis of a complex merger agreement. Which model pairing is most appropriate?",
+      "options": [
+        "Model choice makes no difference to either task",
+        "Haiku or Sonnet for replies; Opus for the merger",
+        "Haiku for both, to minimise usage across tasks",
+        "Opus for both, to maximise quality everywhere"
+      ],
+      "answer": 1,
+      "explain": "Match model to task: faster, cheaper tiers (Haiku, Sonnet) for simple high-volume work, and a more capable tier (Opus, or Fable if Opus at higher effort still falls short) for complex reasoning. Using one tier for everything either wastes cost and capacity on routine replies or under-powers the hard task."
+    },
+    {
+      "id": "ccaof-024",
+      "domain": "fundamentals",
+      "q": "After 150 messages in one chat, Claude starts ignoring constraints set at the beginning. What is the best explanation and fix?",
+      "options": [
+        "Constraints expire after 100 messages; restate them hourly",
+        "Claude gets tired; pause for an hour, then continue the chat",
+        "The model was silently downgraded; switch to a higher plan",
+        "Long context dilutes early details; restart with a summary"
+      ],
+      "answer": 3,
+      "explain": "Very long conversations degrade recall of early details, and summarisation may compress them. A concise handoff summary in a new chat restores focus."
+    },
+    {
+      "id": "ccaof-025",
+      "domain": "fundamentals",
+      "q": "An analyst asks Claude to total 400 rows of an uploaded spreadsheet in chat, and the sum is slightly wrong. What is the best remedy?",
+      "options": [
+        "Split the sheet into four parts and add the results by hand",
+        "Ask Claude to add the numbers more carefully this time",
+        "Enable code execution so the total is computed in code",
+        "Use a larger model and ask exactly the same question again"
+      ],
+      "answer": 2,
+      "explain": "LLMs are unreliable at exact arithmetic over many numbers. With code execution, Claude calculates precisely in a sandbox."
+    },
+    {
+      "id": "ccaof-026",
+      "domain": "fundamentals",
+      "q": "A user asks about an event from last week, and Claude answers as if it never happened. Web search is disabled. What is the most likely cause?",
+      "options": [
+        "The user's plan blocks news-related topics",
+        "It postdates the knowledge cutoff; no search ran",
+        "Claude's memory feature deleted the event",
+        "Claude is refusing to discuss current events"
+      ],
+      "answer": 1,
+      "explain": "Models know only what was in training data up to a cutoff. Recent events need web search or provided sources."
+    },
+    {
+      "id": "ccaof-027",
+      "domain": "fundamentals",
+      "q": "Which statement best describes the effort setting on current Claude models in the apps?",
+      "options": [
+        "It switches the writing style between casual and formal",
+        "It sets reasoning depth, trading speed and usage for it",
+        "It turns memory on or off for the current conversation",
+        "It controls how many files can be uploaded to the chat"
+      ],
+      "answer": 1,
+      "explain": "On current models thinking is always on, and effort controls depth. Higher effort helps complex problems at the cost of time and usage, and lower effort suits simple tasks."
+    },
+    {
+      "id": "ccaof-028",
+      "domain": "products",
+      "scenario": "s1",
+      "q": "Northwind consultants keep re-uploading the same methodology guides and re-typing the same formatting rules in every chat, and outputs vary. What should the firm set up?",
+      "options": [
+        "Ask each consultant to turn on memory",
+        "Shared Project: guides, instructions, owner",
+        "A custom connector to the firm's file server",
+        "A public link to one consultant's best chat"
+      ],
+      "answer": 1,
+      "explain": "Recurring, shared context belongs in a shared Project with curated knowledge and instructions. Memory is personal, a connector is overkill for static guides, and sharing a chat doesn't configure anything."
+    },
+    {
+      "id": "ccaof-029",
+      "domain": "products",
+      "q": "A shared Project keeps citing an outdated expense policy even though the new policy was uploaded last week. What is the root-cause fix?",
+      "options": [
+        "Switch the Project to a more capable model",
+        "Remove the superseded policy from knowledge",
+        "Add a note explaining which policy is current",
+        "Tell Claude in each chat to prefer the newer file"
+      ],
+      "answer": 1,
+      "explain": "Contradictory versions in knowledge cause stale answers. Removing the superseded file fixes every chat at the source, and per-chat instructions only patch one conversation."
+    },
+    {
+      "id": "ccaof-030",
+      "domain": "products",
+      "q": "A sales director wants Claude to follow the same eight-step account-review procedure and template in any chat, in Excel and in agentic tasks. Which feature fits best?",
+      "options": [
+        "A Skill with the procedure and template",
+        "A separate Project for each account",
+        "Memory with the eight steps saved in it",
+        "A custom style preset named 'Account review'"
+      ],
+      "answer": 0,
+      "explain": "Skills package reusable procedures and files that Claude loads when relevant, in any chat, in agentic tasks and inside the Office add-ins (org Skills apply there too). A Project's context only applies to chats inside that Project, memory is a personal preference store rather than a procedure library, and styles only control voice."
+    },
+    {
+      "id": "ccaof-031",
+      "domain": "products",
+      "q": "On a Team plan, a member wants Claude to read her Google Calendar, but the connector isn't available to her. What is the most likely reason?",
+      "options": [
+        "Connectors only work inside the mobile app",
+        "An Owner hasn't enabled it for the organisation",
+        "Her code-execution egress setting is set to Off",
+        "Calendar access requires an individual Max plan"
+      ],
+      "answer": 1,
+      "explain": "On Team and Enterprise, Owners enable connectors org-wide, then members connect their own accounts."
+    },
+    {
+      "id": "ccaof-032",
+      "domain": "products",
+      "q": "A Project's knowledge has grown far beyond the context window, and a team member asks Claude to list every contract containing a specific clause across 70 files. Some are missed. Why?",
+      "options": [
+        "Memory was switched off for this particular Project",
+        "The files were uploaded by several different people",
+        "Retrieval returns top matches, not every file",
+        "Claude can't read contract documents reliably at all"
+      ],
+      "answer": 2,
+      "explain": "When knowledge exceeds the context window, Projects switch to RAG and retrieve relevant chunks per query. Exhaustive sweeps can miss items, so use per-file processing or an agentic task."
+    },
+    {
+      "id": "ccaof-033",
+      "domain": "products",
+      "q": "A manager wants Claude to search and act on messages in Gmail and also to follow the team's reply guidelines. How should these needs map to features?",
+      "options": [
+        "Memory provides access; the connector stores guidelines",
+        "Connector for access; Skill or instructions for guidelines",
+        "A single Skill covers both the access and the guidelines",
+        "The Gmail connector alone covers access and guidelines"
+      ],
+      "answer": 1,
+      "explain": "Connectors provide access and actions on external systems. Skills or instructions provide know-how. Good workflows combine both."
+    },
+    {
+      "id": "ccaof-034",
+      "domain": "products",
+      "scenario": "s3",
+      "q": "Brightline's shared campaign Project has been edited by everyone, and outputs now contradict brand rules. What governance change helps most?",
+      "options": [
+        "One owner curates with edit rights; others view only",
+        "Let each member upload their own brand-rule file",
+        "Give everyone edit rights so problems get fixed faster",
+        "Delete the Project and go back to personal chats"
+      ],
+      "answer": 0,
+      "explain": "Clear ownership and controlled edit rights keep shared configuration consistent. Unrestricted edits cause drift and contradictions."
+    },
+    {
+      "id": "ccaof-035",
+      "domain": "products",
+      "q": "A user wants Claude to stop applying a preference it remembered from months ago ('prefers very long answers'). What should they do?",
+      "options": [
+        "Edit or delete the memory entry, or ask Claude to forget",
+        "Use incognito for every chat from now on permanently",
+        "Delete every chat from the month it was learned",
+        "Switch to a different model so memory doesn't apply"
+      ],
+      "answer": 0,
+      "explain": "Memory entries can be viewed, edited and deleted in settings or by instruction. Deleting chats doesn't remove memories already derived from them."
+    },
+    {
+      "id": "ccaof-036",
+      "domain": "workflows",
+      "scenario": "s4",
+      "q": "The procurement office wants to use Claude across bid review. Which workflow best fits its rules?",
+      "options": [
+        "Claude drafts; officers verify; committee decides and records it",
+        "Claude drafts the summaries, and its chat history is the official record",
+        "Claude scores the bids and emails the award letters to suppliers",
+        "Officers keep working manually, since AI can't be used in procurement"
+      ],
+      "answer": 0,
+      "explain": "The workflow keeps AI in drafting, with verification, the accountable committee decision, and documentation in the system of record. Full automation and chat-as-record fail governance, and outright refusal forgoes legitimate value."
+    },
+    {
+      "id": "ccaof-037",
+      "domain": "workflows",
+      "q": "Before rolling out a Claude-assisted process for drafting customer FAQs, what should the team define first?",
+      "options": [
+        "Which model has the largest context window",
+        "How many prompts each writer should send daily",
+        "Acceptance criteria for a publishable answer",
+        "A list of competitors who already use Claude"
+      ],
+      "answer": 2,
+      "explain": "Clear acceptance criteria (accuracy, sources, tone, length, approval) let reviewers judge outputs consistently and show whether the workflow works."
+    },
+    {
+      "id": "ccaof-038",
+      "domain": "workflows",
+      "q": "Which task is the best candidate for automation (Claude executes with light oversight) rather than augmentation?",
+      "options": [
+        "Negotiating contract terms with a key supplier",
+        "Reformatting approved notes into a template",
+        "Writing a public apology for a data breach",
+        "Deciding which employees should be promoted"
+      ],
+      "answer": 1,
+      "explain": "Automation suits well-specified, low-risk, easily verified tasks. Judgement-heavy or high-stakes work calls for augmentation with a human in charge."
+    },
+    {
+      "id": "ccaof-039",
+      "domain": "workflows",
+      "scenario": "s1",
+      "q": "A Northwind partner asks how to show the value of Claude to sceptical clients without overselling. What is the best approach?",
+      "options": [
+        "Claim Claude eliminates errors from all of its deliverables",
+        "Pilot, measure results, and state limits and review steps",
+        "Avoid mentioning Claude to clients at any point at all",
+        "Present Claude's own description of its capabilities"
+      ],
+      "answer": 1,
+      "explain": "Measured pilots with honest limits and explicit human review build credible stakeholder trust. Claiming error-free output is false, and concealment can breach transparency expectations."
+    },
+    {
+      "id": "ccaof-040",
+      "domain": "workflows",
+      "q": "A finance associate reconciles 120 receipt PDFs against a card statement every month. Which approach best fits?",
+      "options": [
+        "A chat where she pastes in the receipts one at a time",
+        "Research mode pointed at the shared receipts folder",
+        "A Project holding all receipts, asked to reconcile them",
+        "Scheduled agentic task over the folder, rules in a Skill"
+      ],
+      "answer": 3,
+      "explain": "Recurring, exhaustive multi-file work suits agentic tasks. A Skill captures the rules and scheduling makes it repeatable. A RAG-backed Project may miss files, and Research isn't for internal file processing."
+    },
+    {
+      "id": "ccaof-041",
+      "domain": "workflows",
+      "q": "A team uses Claude to draft client proposals. Where should the final approved proposals be stored?",
+      "options": [
+        "In the Claude chat where they were drafted",
+        "In an artifact link shared with the whole firm",
+        "In the firm's official document system",
+        "In Claude's memory so it can recall them later"
+      ],
+      "answer": 2,
+      "explain": "Chat history isn't a system of record. Final outputs belong where the organisation manages records, retention and access."
+    },
+    {
+      "id": "ccaof-042",
+      "domain": "workflows",
+      "scenario": "s3",
+      "q": "Brightline wants the weekly performance report every Monday at 8am, even when the marketer is on leave. What design fits best?",
+      "options": [
+        "A Project containing all of last year's weekly reports",
+        "Claude in Chrome opening the analytics site each Monday",
+        "A calendar reminder for whoever is in to prompt Claude",
+        "Scheduled cloud task via connectors, plus a reviewer"
+      ],
+      "answer": 3,
+      "explain": "Scheduled cloud tasks run without anyone's device being on, connectors are the most structured way to reach the data, and a named reviewer keeps a human accountable before the report is distributed. Chrome-based schedules need the browser open, and a reminder still depends on someone being available."
+    },
+    {
+      "id": "ccaof-043",
+      "domain": "workflows",
+      "q": "A team lead is mapping where Claude fits in a hiring process. Which step is least appropriate to delegate to Claude?",
+      "options": [
+        "Building a structured interview question bank",
+        "Summarising interview notes for the hiring panel",
+        "Drafting a job description from the manager's notes",
+        "Making the final hiring decision on the candidates"
+      ],
+      "answer": 3,
+      "explain": "Consequential decisions about people must stay with accountable humans. Drafting and summarising are suitable for augmentation with review."
+    },
+    {
+      "id": "ccaof-044",
+      "domain": "workflows",
+      "q": "A department wants Claude to help many staff answer questions from the same 15 internal procedures, with consistent answers. What should they set up first?",
+      "options": [
+        "Individual memory entries for each staff member",
+        "A custom MCP server that indexes the procedures",
+        "An AI-powered artifact built from scratch for the team",
+        "A shared Project with citation rules and an owner"
+      ],
+      "answer": 3,
+      "explain": "The simplest adequate solution is a shared Project: curated knowledge, standing instructions and ownership. Custom builds can come later if needs grow."
+    },
+    {
+      "id": "ccaof-045",
+      "domain": "workflows",
+      "q": "In the AI Fluency framework, what does the Delegation competency mainly involve?",
+      "options": [
+        "Writing clear prompts with good examples",
+        "Checking AI outputs carefully for accuracy",
+        "Disclosing AI involvement to stakeholders",
+        "Deciding whether, what and how to hand off"
+      ],
+      "answer": 3,
+      "explain": "Delegation is about task allocation between humans and AI based on goals and strengths. Description, Discernment and Diligence cover the other options."
+    },
+    {
+      "id": "ccaof-046",
+      "domain": "responsible-use",
+      "scenario": "s2",
+      "q": "A Harbor Health scheduler wants Claude to optimise next week's clinic schedule using a list of patient names, conditions and appointment times. What should she do?",
+      "options": [
+        "Use an incognito chat so the data isn't stored",
+        "Don't use the data; ask the privacy office first",
+        "Use a personal Pro account, off the hospital system",
+        "Remove patient names and proceed in a normal chat"
+      ],
+      "answer": 1,
+      "explain": "Policy forbids patient data without approval and the HIPAA-ready configuration. Removing names may not de-identify, incognito chats are still retained, and personal accounts make it worse."
+    },
+    {
+      "id": "ccaof-047",
+      "domain": "responsible-use",
+      "scenario": "s1",
+      "q": "A Northwind consultant on the Team plan asks whether client data in her chats will train Anthropic's models. What is accurate?",
+      "options": [
+        "Yes, unless she opts out in her personal settings",
+        "Not by default; rated feedback is the exception",
+        "Only content stored in Projects is used for training",
+        "Only when she uses the desktop app instead of web"
+      ],
+      "answer": 1,
+      "explain": "Team and Enterprise are commercial plans and aren't used for training by default. Thumbs-up/down feedback is the notable exception, and Owners can disable it."
+    },
+    {
+      "id": "ccaof-048",
+      "domain": "responsible-use",
+      "q": "While Claude in Chrome summarises a supplier portal, it proposes emailing an internal pricing file to an address found on the portal page. What should the user do?",
+      "options": [
+        "Ask Claude if it's safe and follow its advice",
+        "Approve it, since the portal page requested it",
+        "Switch to a no-approval mode so it can finish",
+        "Decline and stop; it may be prompt injection"
+      ],
+      "answer": 3,
+      "explain": "Instructions in web content that trigger unrequested actions are a hallmark of indirect prompt injection. Decline, stop, and review permissions. Never remove safeguards or rely on the agent's self-assessment."
+    },
+    {
+      "id": "ccaof-049",
+      "domain": "responsible-use",
+      "q": "A user believes incognito mode makes it acceptable to paste confidential board minutes into a personal Free account. What is the main flaw in this reasoning?",
+      "options": [
+        "Incognito chats are always used to train models",
+        "Incognito doesn't make the account approved for company data",
+        "Incognito mode is available only on Enterprise plans",
+        "Incognito chats are automatically shared publicly"
+      ],
+      "answer": 1,
+      "explain": "Incognito keeps a chat out of history and memory, and chats are still retained for a period. It doesn't change account type, terms or company policy. Company data belongs in the approved company account."
+    },
+    {
+      "id": "ccaof-050",
+      "domain": "responsible-use",
+      "q": "A marketing agency uses Claude to draft a client's sponsored article. Their contract requires disclosure of AI assistance. Which AI Fluency competency is most directly involved?",
+      "options": [
+        "Description",
+        "Delegation",
+        "Diligence",
+        "Discernment"
+      ],
+      "answer": 2,
+      "explain": "Diligence covers responsibility for AI use, including transparency about AI's role and verifying before deployment."
+    },
+    {
+      "id": "ccaof-051",
+      "domain": "responsible-use",
+      "q": "An employee is unsure whether the company AI policy allows using Claude to screen supplier bank details for fraud. What is the right first step?",
+      "options": [
+        "Ask Claude whether the policy allows the use case",
+        "Use only half of the data to reduce the overall risk",
+        "Ask the designated policy approver before starting",
+        "Proceed, and ask afterwards if anyone raises concerns"
+      ],
+      "answer": 2,
+      "explain": "When a use case is unclear, escalate to the accountable approver before acting. Claude can't interpret your organisation's policy authoritatively."
+    },
+    {
+      "id": "ccaof-052",
+      "domain": "responsible-use",
+      "scenario": "s4",
+      "q": "A procurement officer wants to share a Claude artifact summarising confidential bid prices with the evaluation committee. What sharing choice is most appropriate?",
+      "options": [
+        "Share with named committee members only, view-only",
+        "Post the link in the office's general chat channel",
+        "Publish it and give everyone edit access for comments",
+        "A public link so committee members can open it anywhere"
+      ],
+      "answer": 0,
+      "explain": "Least-privilege sharing (specific people, view-only) protects confidential content. Public links and broad channels expose bid data."
+    },
+    {
+      "id": "ccaof-053",
+      "domain": "responsible-use",
+      "q": "A team wants to give an organisation-wide Slack channel bot access to the HR system through Claude Tag. What is the main risk?",
+      "options": [
+        "Slack messages train Anthropic models by default",
+        "Claude Tag can't use connectors of any kind",
+        "Replies appear in every member's claude.ai history",
+        "HR data it retrieves is visible to the channel"
+      ],
+      "answer": 3,
+      "explain": "Claude Tag responds in shared threads, so connector grants should match the audience of each channel. Broad channels should not get sensitive connectors."
+    },
+    {
+      "id": "ccaof-054",
+      "domain": "responsible-use",
+      "q": "To 'anonymise' an employee survey before analysis, a manager deletes the name column but keeps team, role, tenure and free-text comments for a 12-person department. What is the problem?",
+      "options": [
+        "Claude can't analyse survey data reliably at all",
+        "Free-text comments are always unreadable to Claude",
+        "The other fields can re-identify people in a small team",
+        "Nothing; removing the names fully anonymises the data"
+      ],
+      "answer": 2,
+      "explain": "Combinations of quasi-identifiers in small groups can re-identify people. Real minimisation means removing or aggregating fields not needed for the purpose, and following policy."
+    },
+    {
+      "id": "ccaof-055",
+      "domain": "troubleshooting",
+      "q": "A Project that produced excellent reports now gives vague, long ones. Recently someone added 20 loosely related files and changed the instructions to 'be thorough'. What is the best way to diagnose it?",
+      "options": [
+        "Change one thing at a time; compare on one input",
+        "Rebuild the Project with all the same files",
+        "Apply every fix Claude suggests at once",
+        "Switch to a more capable model right away"
+      ],
+      "answer": 0,
+      "explain": "Changing one variable at a time against a fixed input reveals what caused the degradation. Rebuilding re-imports the noise, and simultaneous changes hide the cause."
+    },
+    {
+      "id": "ccaof-056",
+      "domain": "troubleshooting",
+      "q": "A Pro user hits the usage limit every afternoon. She uses one very long chat for all tasks, on the top model at maximum effort. What is the best first adjustment?",
+      "options": [
+        "Share the chat to reset its usage counter",
+        "Re-upload her files in every single message",
+        "Use task-specific chats and lighter settings",
+        "Use incognito mode for every chat from now on"
+      ],
+      "answer": 2,
+      "explain": "Long threads reprocess the whole history on every turn, and top models at high effort consume more. Fresh chats and right-sized model and effort settings stretch the allowance."
+    },
+    {
+      "id": "ccaof-057",
+      "domain": "troubleshooting",
+      "scenario": "s3",
+      "q": "Two Brightline marketers send the identical prompt and get noticeably different answers. What is the most likely explanation to check first?",
+      "options": [
+        "One marketer's internet connection is slower",
+        "Differing memory, styles, Projects or models",
+        "The prompt is too short to process reliably",
+        "Claude randomly ignores some users' prompts"
+      ],
+      "answer": 1,
+      "explain": "Personal memory, styles, Project instructions and knowledge, model and effort all shape outputs. Comparing these (or testing in incognito or with memory off) isolates the cause. Some natural variation is also normal."
+    },
+    {
+      "id": "ccaof-058",
+      "domain": "troubleshooting",
+      "q": "A user's 250-page PDF contains key charts, but Claude's analysis ignores them. What should she try?",
+      "options": [
+        "Ask Claude to look harder at the images",
+        "Use voice mode to describe the charts aloud",
+        "Convert the PDF to a Word document first",
+        "Split it so charts sit in smaller PDFs"
+      ],
+      "answer": 3,
+      "explain": "PDFs over 100 pages are processed as text only, so charts and images are invisible. Splitting so the chart sections sit in PDFs of 100 pages or fewer restores visual analysis. Word documents are also text only (embedded images are ignored), and asking Claude to look harder can't recover content it never received."
+    },
+    {
+      "id": "ccaof-059",
+      "domain": "troubleshooting",
+      "q": "A team is comparing two versions of a prompt for drafting customer replies. What is the most reliable way to decide which is better?",
+      "options": [
+        "Try each once on a different email and go with instinct",
+        "Run both on the same sample set and score against criteria",
+        "Pick the longer prompt, since it contains more detail",
+        "Ask Claude which of the two prompts it prefers and why"
+      ],
+      "answer": 1,
+      "explain": "A simple A/B comparison on the same representative inputs, scored against agreed criteria, gives evidence. Single tries, self-preference and length are unreliable signals."
+    },
+    {
+      "id": "ccaof-060",
+      "domain": "troubleshooting",
+      "q": "Claude says it can't create a downloadable Excel file and Skills appear unavailable on a Team account. What is the most likely cause?",
+      "options": [
+        "Code execution / file creation is switched off",
+        "The user needs to switch to the mobile app first",
+        "Excel output is only supported on Enterprise plans",
+        "The workbook would be too large to generate"
+      ],
+      "answer": 0,
+      "explain": "File creation and Skills depend on the code execution capability, which can be disabled in personal settings or by an Owner at org level."
+    }
+  ]
+}

@@ -1,0 +1,726 @@
+{
+  "title": "Claude Mastery",
+  "tracks": [
+    {
+      "id": "t0",
+      "title": "Foundations",
+      "color": "#D97757",
+      "description": "How Claude works and how to communicate with it. Everything else builds on this.",
+      "modules": [
+        {
+          "id": "m01-llm-foundations",
+          "title": "How Claude Works",
+          "icon": "🧠",
+          "lessons": [
+            {
+              "id": "llm-how-it-works",
+              "title": "LLMs from first principles",
+              "covers": "next-token prediction, tokens & tokenizers (and why counts differ across model generations), context window, autoregressive generation, pretraining vs post-training (RLHF, Constitutional AI, character training), why models hallucinate, knowledge cutoff, non-determinism, what 'reasoning' means in an LLM"
+            },
+            {
+              "id": "llm-claude-models",
+              "title": "The Claude model family",
+              "covers": "Fable / Mythos / Opus / Sonnet / Haiku tiers and current versions (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5 etc.), context windows, max output, pricing per MTok, how to choose a model for a task, model IDs and aliases, deprecation & retirement lifecycle, Models API capability discovery (concept only)"
+            },
+            {
+              "id": "llm-thinking-effort",
+              "title": "Thinking, effort and speed — the concepts",
+              "covers": "what extended/adaptive thinking is, the effort dial (low..max) and what it trades, thinking display modes, fast mode concept, when more thinking helps and when it hurts; CONCEPTS ONLY - API parameters belong to api-thinking-effort"
+            },
+            {
+              "id": "llm-capabilities-limits",
+              "title": "Capabilities, limitations and failure modes",
+              "covers": "what Claude is excellent at, where it fails (math without tools, counting, stale knowledge, sycophancy, overconfidence, long-context recall degradation), refusals and safety classifiers at a conceptual level, verifying outputs, model welfare/character briefly, Anthropic's Usage Policy and Responsible Scaling Policy/ASL levels at a conceptual level"
+            },
+            {
+              "id": "ai-fluency",
+              "title": "AI Fluency: the 4D framework",
+              "covers": "Anthropic's AI Fluency framework: Delegation, Description, Discernment, Diligence; automation vs augmentation vs agency; human-AI collaboration habits; deciding what to delegate"
+            }
+          ]
+        },
+        {
+          "id": "m02-prompting",
+          "title": "Prompt & Context Engineering",
+          "icon": "✍️",
+          "lessons": [
+            {
+              "id": "prompt-core-principles",
+              "title": "Core prompting principles",
+              "covers": "be clear and direct, give context and motivation (the why), explicit success criteria instead of vague instructions, the 'brilliant new employee' mental model, positive vs negative instructions, prompting modern models (less prescriptive, avoid ALL-CAPS shouting, over-steering problems), iterating on prompts"
+            },
+            {
+              "id": "prompt-structure",
+              "title": "Structure: system prompts, roles and XML",
+              "covers": "system vs user content, role prompting, XML tags for structure, separating instructions from data, document placement for long context (docs first, question last), quoting/grounding in long documents, templates & variables"
+            },
+            {
+              "id": "prompt-examples",
+              "title": "Few-shot examples done right",
+              "covers": "multishot prompting, choosing diverse/edge-case examples, examples for ambiguous classification, avoiding overfitting to examples, example formatting in XML, when zero-shot is better"
+            },
+            {
+              "id": "prompt-reasoning-output",
+              "title": "Reasoning and output control",
+              "covers": "chain-of-thought vs native thinking, asking for step-by-step, controlling format & verbosity & length, matching prompt style to desired output style, avoiding prefill on current models, getting JSON (pointer to structured outputs lesson), reducing hallucinations (allow 'I don't know', cite sources, extract quotes first)"
+            },
+            {
+              "id": "prompt-chaining-context",
+              "title": "Prompt chaining and context engineering",
+              "covers": "breaking tasks into chained prompts, self-correction chains, context engineering as a discipline (what goes in the window, just-in-time retrieval, context rot, minimal high-signal tokens), metaprompting/prompt generator, prompt improver, evaluating prompt changes (pointer to evals)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t1",
+      "title": "Claude Apps Fluency",
+      "color": "#6A9BCC",
+      "description": "Be a power user of claude.ai, the desktop & mobile apps, Cowork, Chrome, Office and Slack integrations.",
+      "modules": [
+        {
+          "id": "m03-claude-apps",
+          "title": "Claude Apps & Workspace Tools",
+          "icon": "💬",
+          "lessons": [
+            {
+              "id": "apps-claude-ai-essentials",
+              "title": "claude.ai essentials",
+              "covers": "plans (Free/Pro/Max/Team/Enterprise), model picker, extended thinking toggle, file uploads & vision, styles, web search, Research mode, chat search, incognito, sharing chats, usage limits"
+            },
+            {
+              "id": "apps-projects-memory",
+              "title": "Projects, knowledge and memory",
+              "covers": "Projects (instructions, knowledge, RAG mode for large knowledge), memory (chat memory, project memory, viewing/editing), when to use Projects vs plain chat vs Cowork"
+            },
+            {
+              "id": "apps-artifacts",
+              "title": "Artifacts and published pages",
+              "covers": "artifacts: code, documents, interactive apps, AI-powered artifacts, publishing & sharing, artifact types (slides, docs, dashboards, designs), editing/versioning, Claude Docs"
+            },
+            {
+              "id": "apps-connectors-skills",
+              "title": "Connectors, extensions and Skills in the apps",
+              "covers": "connectors (remote MCP) e.g. Google Drive/Gmail/Calendar/Slack/GitHub, Desktop extensions (.mcpb/.dxt) and local MCP in Claude Desktop, Agent Skills in claude.ai (built-in docx/xlsx/pptx/pdf, custom skill upload), file creation & code execution"
+            },
+            {
+              "id": "apps-cowork-chrome-computer",
+              "title": "Cowork, Claude in Chrome and computer use",
+              "covers": "Claude Cowork (agentic desktop work over your files), Claude in Chrome extension, computer use in the desktop app, safety model (permissions, prompt injection risks when browsing), when each is appropriate"
+            },
+            {
+              "id": "apps-office-slack-mobile",
+              "title": "Claude in Office, Slack and on mobile",
+              "covers": "Claude for Excel / PowerPoint / Word integrations, Claude in Slack (Claude Tag), mobile app features (voice mode), desktop app quick entry"
+            },
+            {
+              "id": "apps-admin-privacy",
+              "title": "Team & Enterprise administration and privacy",
+              "covers": "Team/Enterprise admin console, SSO/SCIM, roles, usage analytics, connector governance, data retention & training policies, privacy controls, audit logs, compliance API at a user-facing level"
+            },
+            {
+              "id": "apps-product-selection",
+              "title": "Choosing the right Claude surface",
+              "covers": "decision framework across chat, Projects, Research, Artifacts, Cowork, Chrome, Claude Code, API; worked scenarios for knowledge workers; troubleshooting common issues (limits, context too long, bad outputs)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t2",
+      "title": "Claude Code Mastery",
+      "color": "#788C5D",
+      "description": "From first session to running fleets of agents in CI. Become completely effective with the Claude Code CLI.",
+      "modules": [
+        {
+          "id": "m04-cc-fundamentals",
+          "title": "Claude Code Fundamentals",
+          "icon": "⌨️",
+          "lessons": [
+            {
+              "id": "cc-install-surfaces",
+              "title": "Install, authenticate and pick a surface",
+              "covers": "installation methods & updates, login (subscription vs Console API vs Bedrock/Vertex/Foundry), surfaces (CLI, desktop app, web claude.ai/code, VS Code & JetBrains), `claude doctor`, first run"
+            },
+            {
+              "id": "cc-interface",
+              "title": "The interactive interface",
+              "covers": "REPL anatomy, prompt input tricks (@ file mentions, ! bash mode, # memory shortcut, multiline, images/paste), keyboard shortcuts (Esc, Esc Esc rewind, Shift+Tab modes, Ctrl+R, Ctrl+O), vim mode, todo list display, interrupting and steering"
+            },
+            {
+              "id": "cc-builtin-commands",
+              "title": "Built-in slash commands tour",
+              "covers": "/help /model /fast /config /context /compact /clear /cost /usage /resume /rewind /init /memory /permissions /hooks /agents /mcp /plugin /doctor /status /export /review /terminal-setup /statusline etc. — a categorized reference"
+            },
+            {
+              "id": "cc-models-modes",
+              "title": "Models, effort, fast mode and permission modes",
+              "covers": "choosing models in Claude Code (/model, opusplan style splits), effort levels, fast mode, permission modes (default, acceptEdits, plan, auto, bypassPermissions), Shift+Tab cycling, when to use each"
+            },
+            {
+              "id": "cc-sessions-context",
+              "title": "Sessions, context window and cost",
+              "covers": "how the context window fills, /context breakdown, auto-compaction, /compact with instructions, /clear between tasks, continue/resume (-c, -r), session history, checkpoints & rewind, token/cost awareness and usage limits"
+            },
+            {
+              "id": "cc-builtin-tools",
+              "title": "Built-in tools Claude uses",
+              "covers": "Read, Write, Edit, Bash, Glob, Grep, WebFetch, WebSearch, Agent/Task, TodoWrite, NotebookEdit, Monitor etc.; what each is for, choosing Grep vs Glob vs Read, Edit uniqueness rules, background bash"
+            }
+          ]
+        },
+        {
+          "id": "m05-cc-context-memory",
+          "title": "Memory & Project Context",
+          "icon": "📚",
+          "lessons": [
+            {
+              "id": "cc-claude-md",
+              "title": "CLAUDE.md hierarchy and design",
+              "covers": "enterprise/user/project/local/subdirectory CLAUDE.md, load order and precedence, lazy loading of nested files, @imports, /init, what to put in (commands, conventions, architecture, gotchas) and what not to, keeping it short, team sharing via git"
+            },
+            {
+              "id": "cc-rules-memory",
+              "title": "Path-scoped rules and auto memory",
+              "covers": ".claude/rules/*.md with YAML frontmatter `paths` globs for conditional loading, organizing large instruction sets, auto memory / persistent memory directory, # shortcut, /memory, memory hygiene"
+            },
+            {
+              "id": "cc-prompting-for-code",
+              "title": "Prompting Claude Code effectively",
+              "covers": "specific vs vague requests, giving verification targets (tests, screenshots, expected output), pointing at files, providing examples & references, asking for a plan, course-correcting early, interview-style specs, think keywords vs effort"
+            }
+          ]
+        },
+        {
+          "id": "m06-cc-workflows",
+          "title": "Core Development Workflows",
+          "icon": "🔁",
+          "lessons": [
+            {
+              "id": "cc-explore-plan-code",
+              "title": "Explore → Plan → Code → Commit",
+              "covers": "the canonical workflow, plan mode in depth (when to use vs direct execution), plan files, approving/editing plans, ExitPlanMode, keeping scope tight"
+            },
+            {
+              "id": "cc-tdd-iteration",
+              "title": "Test-driven and iterative refinement",
+              "covers": "TDD with Claude (write tests first, confirm failing, implement), visual iteration with screenshots, iterative refinement loops, giving concrete input/output examples, verification-first culture"
+            },
+            {
+              "id": "cc-codebase-exploration",
+              "title": "Understanding large and unfamiliar codebases",
+              "covers": "onboarding questions, Explore subagent, keeping main context clean, scratchpad notes, tracing flows, documenting findings, context degradation in long explorations and how to avoid it"
+            },
+            {
+              "id": "cc-git-github",
+              "title": "Git, GitHub and code review",
+              "covers": "commits & messages, branches, PR creation with gh, resolving conflicts, /code-review levels (incl. ultra cloud review), /security-review, /simplify, reviewing Claude's diffs, independent-instance review"
+            },
+            {
+              "id": "cc-parallel-worktrees",
+              "title": "Parallel work: worktrees and multiple sessions",
+              "covers": "git worktrees (EnterWorktree, --worktree), running multiple Claude sessions, background tasks & Monitor, fan-out patterns, coordinating via files"
+            },
+            {
+              "id": "cc-debugging-refactoring",
+              "title": "Debugging, refactoring and migrations",
+              "covers": "debugging workflow (reproduce, hypothesize, instrument), reading stack traces & logs, large refactors & codemods split into batches, framework migrations, performance work, documentation generation"
+            }
+          ]
+        },
+        {
+          "id": "m07-cc-extending",
+          "title": "Extending Claude Code",
+          "icon": "🧩",
+          "lessons": [
+            {
+              "id": "cc-skills-commands",
+              "title": "Skills and custom slash commands",
+              "covers": "SKILL.md structure & frontmatter (name, description, allowed-tools, context: fork, model, argument hints), $ARGUMENTS, project vs user scope, legacy .claude/commands, progressive disclosure with bundled files/scripts, how auto-invocation via description works, /skill-doctor, skill design best practices"
+            },
+            {
+              "id": "cc-subagents",
+              "title": "Subagents",
+              "covers": ".claude/agents/*.md definitions (name, description, tools, model), built-in agents (Explore, Plan, general-purpose), when subagents help (context isolation, parallelism, specialization) and when they hurt, writing good briefs, forks, /agents"
+            },
+            {
+              "id": "cc-hooks",
+              "title": "Hooks: deterministic control",
+              "covers": "hook events (PreToolUse, PostToolUse, UserPromptSubmit, Stop, SubagentStop, SessionStart, SessionEnd, PreCompact, Notification etc.), matchers, command hooks, exit codes (0/2), JSON output (decision, permissionDecision, additionalContext), use cases (formatting, blocking dangerous commands, protecting files, notifications), security of hooks, debugging"
+            },
+            {
+              "id": "cc-mcp",
+              "title": "MCP servers in Claude Code",
+              "covers": "claude mcp add (stdio/http/sse), scopes (local/project/user), .mcp.json with env var expansion, OAuth for remote servers, /mcp, MCP resources via @ and prompts as slash commands, tool output limits, popular servers, Claude Code as an MCP server, choosing MCP vs CLI tools"
+            },
+            {
+              "id": "cc-plugins",
+              "title": "Plugins and marketplaces",
+              "covers": "what a plugin bundles (skills, agents, hooks, MCP servers, commands, output styles), plugin.json, marketplaces (add/install/enable), team distribution, `claude plugin eval`, mods (UI customization)"
+            },
+            {
+              "id": "cc-customization",
+              "title": "Output styles, status line and keybindings",
+              "covers": "output styles, custom status line, keybindings.json, themes, terminal setup, notifications"
+            }
+          ]
+        },
+        {
+          "id": "m08-cc-config-security",
+          "title": "Configuration, Permissions & Security",
+          "icon": "🛡️",
+          "lessons": [
+            {
+              "id": "cc-settings",
+              "title": "Settings hierarchy",
+              "covers": "settings.json locations (managed/enterprise, user, project, local) and precedence, key settings, environment variables, /config, model & effort defaults, apiKeyHelper, settings for teams"
+            },
+            {
+              "id": "cc-permissions-sandbox",
+              "title": "Permissions and sandboxing",
+              "covers": "allow/ask/deny rule syntax (Bash(npm run test:*), Read(./secrets/**), WebFetch(domain:...), mcp__server__tool), additionalDirectories, auto mode classifier, sandboxed bash (filesystem & network isolation), /fewer-permission-prompts, dangerous flags"
+            },
+            {
+              "id": "cc-security-enterprise",
+              "title": "Security model and enterprise deployment",
+              "covers": "prompt injection risks, trust of repos/MCP servers, managed settings & policies, Claude Approvals (.claude/approvals.yml) for PR governance, data usage & retention, LLM gateways, Bedrock/Vertex/Foundry setup, network/proxy config, OpenTelemetry monitoring and analytics"
+            }
+          ]
+        },
+        {
+          "id": "m09-cc-automation",
+          "title": "Automation, CI/CD & Scale",
+          "icon": "🚀",
+          "lessons": [
+            {
+              "id": "cc-headless",
+              "title": "Headless mode and scripting",
+              "covers": "claude -p, --output-format text/json/stream-json, --input-format, --allowedTools/--disallowedTools, --max-turns, --append-system-prompt, --permission-mode, --resume in scripts, piping data, Unix philosophy usage, parsing JSON output, session isolation"
+            },
+            {
+              "id": "cc-ci-cd",
+              "title": "Claude Code in CI/CD",
+              "covers": "GitHub Actions (claude-code-action, @claude mentions, /install-github-app), GitLab CI, automated PR review with reduced false positives, test generation, issue triage, secrets handling, cost controls, deterministic gating"
+            },
+            {
+              "id": "cc-pr-automation",
+              "title": "PR babysitting, loops and schedules",
+              "covers": "/ship and /steward, /loop recurring prompts, /schedule cloud scheduled tasks, Remote Control and cloud sessions, notifications, long-running autonomy guardrails"
+            },
+            {
+              "id": "cc-multi-agent-workflows",
+              "title": "Multi-agent workflows in Claude Code",
+              "covers": "Workflow tool scripts (agent/parallel/pipeline/phase), ultracode, agent teams, fan-out/fan-in, verification passes, cost of multi-agent, when not to use them"
+            },
+            {
+              "id": "cc-agent-sdk-bridge",
+              "title": "From Claude Code to the Agent SDK",
+              "covers": "how Claude Code's harness relates to the Claude Agent SDK, when to move a Claude Code workflow into an SDK app (pointer to agents-agent-sdk), artifacts publishing from Claude Code"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t3",
+      "title": "Building on the Claude Platform",
+      "color": "#B05730",
+      "description": "Architect and ship large-scale Claude applications: API, tools, MCP, agents, evals, security and enterprise architecture.",
+      "modules": [
+        {
+          "id": "m10-api-fundamentals",
+          "title": "Messages API Fundamentals",
+          "icon": "🔌",
+          "lessons": [
+            {
+              "id": "api-first-call",
+              "title": "Your first calls: SDKs, auth and the request shape",
+              "covers": "Console, workspaces, API keys, ant CLI & ant auth login, credential resolution order, official SDKs (Python, TS, Java, Go, Ruby, C#, PHP), POST /v1/messages anatomy (model, max_tokens, messages, system), response anatomy (content blocks, usage, stop_reason), anthropic-version / API versions"
+            },
+            {
+              "id": "api-conversations",
+              "title": "Conversations, roles and statelessness",
+              "covers": "API is stateless - pass full history, alternating roles, content blocks (text, image, document, tool_use, tool_result, thinking), system prompt placement, mid-conversation system messages, multi-turn state management patterns in apps, message threads beta (concept)"
+            },
+            {
+              "id": "api-streaming",
+              "title": "Streaming",
+              "covers": "SSE event types (message_start, content_block_delta, etc.), SDK stream helpers & get_final_message/finalMessage, streaming for long outputs and timeouts, streaming UX, eager input streaming for tools (concept, details in tools)"
+            },
+            {
+              "id": "api-errors-limits",
+              "title": "Errors, retries, rate limits and stop reasons",
+              "covers": "HTTP error codes & typed SDK exceptions, retryable vs non-retryable, max_retries & timeouts, rate limits (RPM/ITPM/OTPM, tiers, headers, retry-after), 529 overloaded, stop reasons (end_turn, max_tokens, stop_sequence, tool_use, pause_turn, refusal) and stop_details, server-side fallbacks for refusals"
+            },
+            {
+              "id": "api-models-tokens",
+              "title": "Models API, token counting and pricing math",
+              "covers": "GET /v1/models capabilities, count_tokens, estimating cost, input/output/cache pricing math, Priority Tier, usage & cost analytics API, Admin API overview"
+            }
+          ]
+        },
+        {
+          "id": "m11-api-features",
+          "title": "Model Features & Multimodality",
+          "icon": "🎛️",
+          "lessons": [
+            {
+              "id": "api-thinking-effort",
+              "title": "Adaptive thinking, effort and task budgets (API)",
+              "covers": "thinking: {type: adaptive}, per-model rules (what 400s), output_config.effort and defaults (Opus 5.5 default medium), display: summarized/omitted/updates, preserving thinking blocks across turns, task budgets beta, fast mode speed param, between_tools on Sonnet 5.5"
+            },
+            {
+              "id": "api-structured-outputs",
+              "title": "Structured outputs and JSON",
+              "covers": "output_config.format with JSON schema, messages.parse with Pydantic/Zod, strict tool use, nullable fields to prevent hallucinated values, enums with 'other', validation-retry loops, schema design for extraction"
+            },
+            {
+              "id": "api-vision-documents",
+              "title": "Vision, PDFs, Files API and citations",
+              "covers": "image input (base64, URL, file), image best practices, PDF support & limits, Files API upload/reference, citations (char/page/content block locations), search result blocks"
+            },
+            {
+              "id": "api-advanced-controls",
+              "title": "Advanced request controls",
+              "covers": "stop sequences, metadata, service tiers, inference_geo, removed sampling params (temperature etc. on new API version), prefill removal and alternatives, mid-conversation operator instructions"
+            }
+          ]
+        },
+        {
+          "id": "m12-tool-use",
+          "title": "Tool Use Deep Dive",
+          "icon": "🛠️",
+          "lessons": [
+            {
+              "id": "tools-fundamentals",
+              "title": "How tool use works",
+              "covers": "tool definitions (name, description, input_schema), the request→tool_use→tool_result loop, client vs server tools, tool_choice (auto/none; forced any/tool removed on newest models and the alternatives), parallel tool use and returning all results in one message, is_error results"
+            },
+            {
+              "id": "tools-design",
+              "title": "Designing great tools",
+              "covers": "writing descriptions that disambiguate similar tools, naming & namespacing, input schema design, returning high-signal results, token-efficient outputs, pagination/truncation, structured error responses (category, retryable flag, message), how many tools per agent, distributing tools across agents, consolidating vs splitting tools"
+            },
+            {
+              "id": "tools-runner-loops",
+              "title": "Tool Runner and the manual agent loop",
+              "covers": "SDK tool runner (@beta_tool, betaZodTool), manual while-loop pattern with stop_reason checks, eager_input_streaming and validating partial inputs, approval gates, max iterations, handling pause_turn"
+            },
+            {
+              "id": "tools-server-tools",
+              "title": "Server tools: web search, web fetch, code execution",
+              "covers": "web_search_20260209 & web_fetch_20260209 (dynamic filtering), domain filters, code execution tool, server-tool errors returned as 200 blocks, citations from search, cost considerations"
+            },
+            {
+              "id": "tools-advanced",
+              "title": "Tool search, programmatic calling, memory, computer use, advisor",
+              "covers": "tool search tool with defer_loading for large tool catalogs, programmatic tool calling via code execution, memory tool, bash & text editor tools, computer use (computer_toolset_20260801), advisor tool pairing, Agent Skills via container"
+            }
+          ]
+        },
+        {
+          "id": "m13-mcp",
+          "title": "Model Context Protocol",
+          "icon": "🔗",
+          "lessons": [
+            {
+              "id": "mcp-architecture",
+              "title": "MCP architecture and primitives",
+              "covers": "why MCP, host/client/server roles, JSON-RPC, lifecycle & capability negotiation, primitives: tools, resources, prompts (server) and sampling, roots, elicitation (client), transports: stdio and Streamable HTTP (SSE legacy)"
+            },
+            {
+              "id": "mcp-build-server",
+              "title": "Building MCP servers",
+              "covers": "Python SDK (FastMCP) and TypeScript SDK, defining tools/resources/prompts, structured tool output, error handling in MCP tools (isError, structured error content), MCP Inspector testing, packaging & distribution (.mcpb), logging"
+            },
+            {
+              "id": "mcp-advanced",
+              "title": "Advanced MCP: remote servers, auth and production",
+              "covers": "remote servers over Streamable HTTP, OAuth 2.1 authorization, sessions & statelessness, scaling, sampling & elicitation use cases, notifications & progress, roots, security (tool poisoning, prompt injection, least privilege, confused deputy)"
+            },
+            {
+              "id": "mcp-integration",
+              "title": "Integrating MCP everywhere",
+              "covers": "MCP connector in the Messages API (mcp_servers + mcp_toolset), MCP in Claude Desktop/claude.ai connectors, in Agent SDK and Managed Agents, MCP vs plain tools vs Skills decision guide, MCP registries"
+            }
+          ]
+        },
+        {
+          "id": "m14-context-cost",
+          "title": "Context, Caching & Cost Engineering",
+          "icon": "⚡",
+          "lessons": [
+            {
+              "id": "ctx-prompt-caching",
+              "title": "Prompt caching in depth",
+              "covers": "prefix matching, render order tools→system→messages, cache_control breakpoints (max 4), auto caching, TTLs (5m/1h), minimum cacheable lengths, pricing (writes vs reads), silent invalidators, verifying with cache_read_input_tokens, cache diagnostics, pre-warming"
+            },
+            {
+              "id": "ctx-batches",
+              "title": "Message Batches",
+              "covers": "batch API (50% off), lifecycle, custom_id keyed results in any order, failures & retries per item, combining with caching, when batch is the wrong choice (latency-sensitive), designing batch pipelines and SLAs"
+            },
+            {
+              "id": "ctx-long-context",
+              "title": "Managing long context: compaction, editing, threads, memory",
+              "covers": "context rot, compaction beta (compact-2026-01-12) and preserving compaction blocks, context editing (clear tool uses/thinking), message threads beta, memory tool & external memory files, summarization strategies, preserving critical facts (case facts blocks), when to start fresh"
+            },
+            {
+              "id": "ctx-rag",
+              "title": "Retrieval and knowledge systems",
+              "covers": "RAG architecture, chunking, embeddings (Voyage AI), contextual retrieval (contextual embeddings + contextual BM25 + reranking), hybrid search, agentic search vs RAG, long-context-stuffing vs retrieval tradeoffs, citations"
+            },
+            {
+              "id": "ctx-cost-latency",
+              "title": "Cost and latency optimization",
+              "covers": "levers ordered: caching, input hygiene, output hygiene, batch, effort, model choice, multi-model routing/cascades; latency: streaming, TTFT, fast mode, smaller prompts, parallelism; cost per completed task; measuring before changing"
+            }
+          ]
+        },
+        {
+          "id": "m15-agents",
+          "title": "Agents & Orchestration",
+          "icon": "🤖",
+          "lessons": [
+            {
+              "id": "agents-patterns",
+              "title": "Workflows vs agents: the building blocks",
+              "covers": "augmented LLM, workflow patterns (prompt chaining, routing, parallelization/sectioning/voting, orchestrator-workers, evaluator-optimizer), autonomous agents, when to build an agent (complexity, value, viability, cost of error), start simple"
+            },
+            {
+              "id": "agents-loop-design",
+              "title": "Designing the agent loop",
+              "covers": "gather context→act→verify loop, stop conditions, iteration caps, model-driven vs code-driven control, enforcement of prerequisites (programmatic gates vs prompt instructions), handoffs, human-in-the-loop checkpoints, long-horizon tasks & progress files"
+            },
+            {
+              "id": "agents-agent-sdk",
+              "title": "The Claude Agent SDK",
+              "covers": "query() and ClaudeSDKClient, options (allowed tools, permission mode, system prompt presets, cwd, MCP servers), custom tools via in-process MCP, hooks for interception & data normalization, subagents, sessions: resume and fork, structured output, deployment patterns"
+            },
+            {
+              "id": "agents-managed",
+              "title": "Claude Managed Agents",
+              "covers": "agents (versioned configs), environments, sessions & event streams, vault credentials, permission policies (always_allow/always_ask/auto), outcomes with rubrics, multiagent & dynamic workflows, scheduled deployments, memory stores, ant apply config-as-code, when to choose vs self-hosted"
+            },
+            {
+              "id": "agents-multi-agent",
+              "title": "Multi-agent architecture",
+              "covers": "coordinator-subagent (hub and spoke), task decomposition strategies, context passing (subagents don't inherit context), parallel subagents, result aggregation, avoiding duplicated work, tool distribution per role, cost & token multipliers, research system case study"
+            },
+            {
+              "id": "agents-reliability",
+              "title": "Reliability: errors, escalation and provenance",
+              "covers": "error propagation across agents (structured error context vs silent failure), partial results, escalation to humans (explicit criteria, not sentiment), ambiguity resolution, preserving provenance & citations through synthesis, conflicting sources, confidence calibration"
+            },
+            {
+              "id": "agents-skills",
+              "title": "Agent Skills as an architecture primitive",
+              "covers": "Skills format (SKILL.md, progressive disclosure, scripts), Skills API & container usage, Skills in Agent SDK/Managed Agents/Claude Code/claude.ai, designing reusable org skills, skills vs MCP vs system prompt"
+            }
+          ]
+        },
+        {
+          "id": "m16-evals",
+          "title": "Evaluation, Testing & Observability",
+          "icon": "📏",
+          "lessons": [
+            {
+              "id": "evals-success-criteria",
+              "title": "Success criteria and eval design",
+              "covers": "defining specific measurable criteria, eval dataset construction (real transcripts, synthetic, edge cases), train/validation/test splits, eval health checks, task-specific vs general evals"
+            },
+            {
+              "id": "evals-grading",
+              "title": "Grading: code, models and humans",
+              "covers": "exact match, code-based graders, LLM-as-judge with rubrics, pairwise comparison, judge calibration, human review workflows, sampling strategies, stratified accuracy by category"
+            },
+            {
+              "id": "evals-iteration",
+              "title": "Hill-climbing and regression testing",
+              "covers": "iterate prompts/tools against evals, A/B and shadow testing, model migration evals, avoiding overfitting the eval (CI wiring of eval suites belongs to evals-claude-code-sdlc)"
+            },
+            {
+              "id": "evals-observability",
+              "title": "Observability and debugging in production",
+              "covers": "logging requests/usage, OpenTelemetry tracing, Console session viewer, debugging tool-use failures, analyzing failure clusters, dashboards & alerting, feedback loops from users"
+            },
+            {
+              "id": "evals-claude-code-sdlc",
+              "title": "Evals in a Claude Code–based SDLC",
+              "covers": "end-to-end eval-driven development where Claude Code is the main engineering tool: (1) evals for LLM features you build — Claude Code writing/maintaining eval sets, graders and harnesses, `/claude-api build-eval` and hillclimb flows, eval files living next to code; (2) evals for your Claude Code setup itself — treating CLAUDE.md, rules, skills, subagents, hooks and plugins as code under test, `claude plugin eval` suites, skill-creator evals & /skill-doctor, golden-task benchmarks run with `claude -p --output-format json` measuring pass rate/cost/turns; (3) CI/CD gating — GitHub Actions jobs that run eval suites on PRs touching prompts, tools, agent configs or model versions, thresholds & baselines, flaky-score handling (multiple trials, confidence intervals), cost budgets, eval result artifacts and PR comments; (4) model/effort upgrades for the team evaluated before rollout; (5) production feedback loop — telemetry and real transcripts feeding back into the eval set; a complete reference pipeline diagram and repo layout"
+            }
+          ]
+        },
+        {
+          "id": "m17-security",
+          "title": "Security, Safety & Governance",
+          "icon": "🔐",
+          "lessons": [
+            {
+              "id": "sec-prompt-injection",
+              "title": "Prompt injection and untrusted content",
+              "covers": "direct vs indirect injection, threat modeling agents with tools, trust boundaries, separating data from instructions, harmlessness screens, mitigations: least privilege, human confirmation for consequential actions, sandboxing, output filtering"
+            },
+            {
+              "id": "sec-guardrails",
+              "title": "Guardrails and safe application design",
+              "covers": "input/output moderation with Claude, jailbreak mitigation, reducing hallucination & leaks, refusals & stop_details handling, fallbacks, hooks as guardrails, policy enforcement in code not prompts, PII handling"
+            },
+            {
+              "id": "sec-secrets-data",
+              "title": "Secrets, data privacy and compliance",
+              "covers": "API key management & rotation, workload identity federation, vaults, data retention, ZDR eligibility, HIPAA/BAA, SOC 2, CMEK, regional processing (inference_geo), customer data handling"
+            },
+            {
+              "id": "sec-governance",
+              "title": "Organizational governance",
+              "covers": "Admin API, workspaces, RBAC, spend limits, rate limit planning, usage policy compliance, AI governance programs, risk registers, model risk management, audit trails"
+            }
+          ]
+        },
+        {
+          "id": "m18-enterprise-architecture",
+          "title": "Enterprise Architecture & Lifecycle",
+          "icon": "🏛️",
+          "lessons": [
+            {
+              "id": "arch-platforms",
+              "title": "Deployment platforms and their trade-offs",
+              "covers": "Claude API direct vs Claude Platform on AWS vs Amazon Bedrock (Mantle client) vs Google Vertex AI / Anthropic-managed Google Cloud vs Microsoft Foundry — a rigorous trade-off analysis: feature availability & lag (betas, Managed Agents, Files, batches, server tools, fast mode), model availability timing, pricing & billing (committed spend, marketplace burn-down, partner pricing), rate limits/quotas & capacity, data residency/regional processing, compliance & security posture (IAM, VPC/PrivateLink, ZDR/BAA), operational integration (existing cloud, observability, procurement), auth models, vendor lock-in & portability; decision matrix and worked scenarios; multi-provider resilience"
+            },
+            {
+              "id": "arch-build-options",
+              "title": "How to build: SDKs, harnesses, frameworks and gateways compared",
+              "covers": "trade-off guide for HOW to build a Claude app (not where to host): raw Messages API + manual loop vs SDK Tool Runner vs Claude Agent SDK vs Claude Managed Agents vs Claude Code headless/GitHub Action vs third-party frameworks (LangChain/LangGraph, LlamaIndex, Vercel AI SDK, Pydantic AI, OpenAI-compatible shims) vs LLM gateways/proxies (LiteLLM, cloud API gateways, Portkey-style) vs no-code (claude.ai Projects/Artifacts, Cowork) — control, feature access & lag, who hosts the loop and sandbox, state & session management, cost model (tokens vs session runtime), lock-in & portability, observability, security/compliance (ZDR eligibility), team skills; layered decision tree combining with the platform choice (arch-platforms); migration paths between options; worked scenarios"
+            },
+            {
+              "id": "arch-reference",
+              "title": "Reference architectures",
+              "covers": "customer support agent, multi-agent research system, document extraction pipeline, internal coding agent platform, enterprise knowledge assistant; for each: components, data flow, model choices, caching, guardrails, evals"
+            },
+            {
+              "id": "arch-integration",
+              "title": "Enterprise integration patterns",
+              "covers": "connecting to systems of record, identity propagation, async/queue-based processing, idempotency, webhooks, gateway/proxy layer, caching layers, rate-limit aware scheduling, multi-tenant isolation"
+            },
+            {
+              "id": "arch-lifecycle",
+              "title": "Lifecycle: migrations, rollout and operations",
+              "covers": "model migration playbook (re-baseline tokens, re-tune effort, eval gates), versioning prompts/configs, staged rollout & canaries, incident response, deprecations, capacity planning, SLAs"
+            },
+            {
+              "id": "arch-stakeholders",
+              "title": "Stakeholders, ROI and enablement",
+              "covers": "communicating tradeoffs to executives, cost modeling & ROI, build vs buy, change management, developer enablement programs, documentation & decision records, measuring adoption"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t4",
+      "title": "Certification Prep",
+      "color": "#9B87F5",
+      "description": "Targeted review, exam strategy and practice exams for every Claude certification.",
+      "modules": [
+        {
+          "id": "m19-cert-overview",
+          "title": "Certification Strategy",
+          "icon": "🎓",
+          "lessons": [
+            {
+              "id": "cert-landscape",
+              "title": "The Claude certification landscape",
+              "covers": "the four proctored certs (CCAO-F, CCDV-F, CCAR-F, CCAR-P), Claude Partner Network eligibility, Pearson delivery, Credly badges, pricing, validity, Dec 7 2026 blueprint changes, free Anthropic Academy course certificates, which path fits which role, how this app maps to each"
+            },
+            {
+              "id": "cert-exam-technique",
+              "title": "Exam technique for scenario-based questions",
+              "covers": "reading scenarios, identifying the tested principle, eliminating distractors (prompt-only fixes vs programmatic enforcement, over-engineering, wrong-layer fixes), time management, recurring 'Anthropic-preferred answer' patterns"
+            }
+          ]
+        },
+        {
+          "id": "m20-ccao-f",
+          "title": "Associate — Foundations (CCAO-F)",
+          "icon": "🟢",
+          "lessons": [
+            {
+              "id": "ccao-blueprint",
+              "title": "CCAO-F blueprint and review map",
+              "covers": "domains & weights, what each tests, mapped lessons, high-yield facts checklist"
+            },
+            {
+              "id": "ccao-scenarios",
+              "title": "CCAO-F scenario drills",
+              "covers": "worked scenario walk-throughs for knowledge-worker use of Claude"
+            }
+          ]
+        },
+        {
+          "id": "m21-ccdv-f",
+          "title": "Developer — Foundations (CCDV-F)",
+          "icon": "🔵",
+          "lessons": [
+            {
+              "id": "ccdv-blueprint",
+              "title": "CCDV-F blueprint and review map",
+              "covers": "current and Dec 7 2026 domain weights, the 8 domains & subskills, mapped lessons, high-yield facts"
+            },
+            {
+              "id": "ccdv-scenarios",
+              "title": "CCDV-F scenario drills",
+              "covers": "worked developer scenarios across API, tools, agents, model selection, security"
+            }
+          ]
+        },
+        {
+          "id": "m22-ccar-f",
+          "title": "Architect — Foundations (CCAR-F)",
+          "icon": "🟣",
+          "lessons": [
+            {
+              "id": "ccarf-blueprint",
+              "title": "CCAR-F blueprint: every task statement",
+              "covers": "the 5 domains, all task statements 1.1-5.6 with the knowledge & skills they test, mapped lessons, in-scope/out-of-scope"
+            },
+            {
+              "id": "ccarf-scenarios-1",
+              "title": "Scenario walk-throughs: support agent, code generation, research system",
+              "covers": "official scenarios 1-3 deeply analysed with likely questions"
+            },
+            {
+              "id": "ccarf-scenarios-2",
+              "title": "Scenario walk-throughs: dev productivity, CI, structured extraction",
+              "covers": "official scenarios 4-6 deeply analysed with likely questions"
+            },
+            {
+              "id": "ccarf-labs",
+              "title": "Hands-on preparation labs",
+              "covers": "the guide's recommended exercises turned into step-by-step labs"
+            }
+          ]
+        },
+        {
+          "id": "m23-ccar-p",
+          "title": "Architect — Professional (CCAR-P)",
+          "icon": "🟠",
+          "lessons": [
+            {
+              "id": "ccarp-blueprint",
+              "title": "CCAR-P blueprint and review map",
+              "covers": "7 domains & weights, what each tests, mapped lessons, high-yield checklist"
+            },
+            {
+              "id": "ccarp-case-studies",
+              "title": "CCAR-P enterprise case studies",
+              "covers": "long-form enterprise architecture cases: governance, integration, evaluation, stakeholder decisions"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
