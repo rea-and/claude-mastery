@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Claude Mastery is a course app (≈104 lessons, flashcards, practice exams for the four Claude certifications) shipped as two clients that share **all** content and **all** UI code:
 
 - `clients/mac/`: native macOS app (AppKit window + WKWebView, `main.swift`).
-- `clients/web/`: static site deployed at `https://carlevato.net/claude-mastery/`, usable on mobile.
+- `clients/web/`: responsive web app at `https://carlevato.net/claude-mastery/`, served by a small Node server.
+
+Both require GrapesID sign-in (OIDC, `https://account.carlevato.net`; integration guide in `~/Projects/grapes-id/INTEGRATION.md`).
 
 ## Commands
 
@@ -18,7 +20,7 @@ node core/tools/validate.mjs content/m07-cc-extending/03-cc-hooks.md   # validat
 node core/tools/build.mjs /tmp/out        # build the shared bundle only (fails on content/JS errors)
 npm run bias                             # answer-length bias report for quizzes/exam banks
 clients/web/build.sh                     # → clients/web/dist (static)
-clients/web/build.sh --serve [port]      # preview at http://localhost:8080/claude-mastery/
+clients/web/build.sh --serve [port]      # preview at http://localhost:8080/claude-mastery/ (AUTH_DISABLED=1)
 clients/mac/build.sh [--open|--install]  # → clients/mac/dist/Claude Mastery.app (macOS only)
 clients/web/deploy.sh [--setup|--no-pull]   # ON THE UBUNTU SERVER: pull, build, publish to /var/www/claude-mastery
 ```
@@ -33,7 +35,7 @@ There is no unit-test suite; `validate.mjs` is the correctness gate (both build 
 - `search.<hash>.js`: `window.__search([[id, text]…])`, loaded on first search.
 Hashed files are immutable (Apache caches them for a year; the web service worker caches them cache-first and prunes unreferenced ones). The mac build bundles the output folder into `Contents/Resources/web`; the web build adds `clients/web/public` (PWA manifest, icons, `sw.js`). Never put client-specific code in `content/`.
 
-**Platform abstraction** (`core/ui/src/platform.js`). The mac shell injects a `window.webkit.messageHandlers.bridge` handler and `window.__SAVED_STATE__` (from `~/Library/Application Support/Claude Mastery/state.json`). `bridge(type, payload)` returns false on the web, which falls back to localStorage, Blob downloads, file input and the Clipboard API. Bridge message types: `save`, `copy`, `export`, `import` (handled in `clients/mac/main.swift`, which calls back `window.__importState`). `<html>` gets `is-mac`/`is-web` and `is-touch` classes; mobile layout is the `@media (max-width: 860px)` block at the end of `core/ui/app.css`. Layout lives in CSS classes; the only inline styles left are data-driven CSS variables (`--c`, bar widths). The mac shell accepts `--route=#/…` and `--eval=<js>` for testing.
+**Platform abstraction** (`core/ui/src/platform.js`). The mac shell injects a `window.webkit.messageHandlers.bridge` handler and `window.__SAVED_STATE__` (from `~/Library/Application Support/Claude Mastery/state.json`). `bridge(type, payload)` returns false on the web, which falls back to localStorage, Blob downloads, file input and the Clipboard API. Bridge message types: `save`, `copy`, `export`, `import`, `signin`, `signout` (handled in `clients/mac/main.swift`, which calls back `window.__importState`). `<html>` gets `is-mac`/`is-web` and `is-touch` classes; mobile layout is the `@media (max-width: 860px)` block at the end of `core/ui/app.css`. Layout lives in CSS classes; the only inline styles left are data-driven CSS variables (`--c`, bar widths). The mac shell accepts `--route=#/…` and `--eval=<js>` for testing.
 
 **UI modules** (`core/ui/src`): `main.js` (boot, view registration, global keys) · `router.js` (hash routes `#/`, `#/lesson/<id>?hl=|q=|sec=`, `#/module/<id>`, `#/certs`, `#/cert/<CERT>`, `#/exam/<CERT>/<full|quick|domain|missed>[/<domain>]`, `#/review`, `#/highlights`, `#/settings`; `current.token` lets async views detect navigation) · `state.js` (single persisted `state` object, schema `version` + migrations) · `course.js` (index, lazy loaders, `shuffleQ`) · `highlights.js` (engine + toolbar) · `widgets.js` (quiz/flashcards/copy) · `views/*`. Things that are easy to break:
 - **Stable IDs.** Quiz questions and flashcards get content-derived ids at build time (`<lesson>#q<sha1(question)[:8]>`, `<lesson>#c<sha1(front)[:8]>`, or an explicit `"id"` in the JSON). Stored answers/SRS schedules are keyed by these. Rewording a question gives it a new id (its old answer is dropped); add `"id"` with the old value to keep it. State v1 used positional ids; `state.js: migrate()` maps them.
@@ -52,6 +54,12 @@ Hashed files are immutable (Apache caches them for a year; the web service worke
 - `content/exams/_ccar-f-official-guide.txt` (gitignored) is Anthropic's official CCAR-F exam guide text, used as an authoring reference.
 - Facts about Claude (models, API parameters, Claude Code flags) go stale fast; lessons were verified against code.claude.com/docs and platform.claude.com/docs as of 2026-11-29. Verify before changing them.
 
+## Authentication (GrapesID)
+
+- **Web** (`clients/web/server/index.js`, zero deps): confidential OIDC client using the vendored `server/grapesid.js` (copied from `grapes-id/clients/node/grapesid.js`; local change: `finishLogin` returns `emailVerified`). Routes under `PUBLIC_URL` (`/claude-mastery`): `api/auth/grapesid/start`, `api/auth/grapesid/callback`, `api/logout` (POST, returns the end-session URL), `api/me`, `api/health`. Sessions are stateless HMAC-signed cookies (`cm_session`, `SESSION_SECRET`). Only `login(.html)`, `login.js`, `app.css`, `manifest.webmanifest`, `icons/*` are public; anonymous HTML requests get 302 to `login`, others 401. It refuses to start without GrapesID settings unless `AUTH_DISABLED=1` (local preview only; rejected with `NODE_ENV=production`). Config: `clients/web/.env` (see `.env.example`, gitignored).
+- **macOS** (`clients/mac/GrapesID.swift`): native public client (PKCE, `ASWebAuthenticationSession`, redirect `net.carlevato.claude-mastery:/oauth2redirect`), session in the Keychain, refreshed at launch (`invalid_grant` → sign-in; network errors → keep the session offline). Checks ID-token claims (iss, aud/azp, exp, nonce, email_verified), not the signature, as GrapesID allows for native apps. `main.swift` loads `login.html` until signed in, then `index.html` with `window.__AUTH__` injected. Config: `clients/mac/grapesid.conf` → Info.plist keys `GrapesID*`.
+- **Shared UI**: `core/ui/login.html` + `login.js` (button → `api/auth/grapesid/start` on the web, bridge `signin` on the mac). `platform.js: currentUser()/signOut()/checkSession()`; signing out on the web also deletes the service-worker cache.
+
 ## Deployment
 
-`clients/web/deploy.sh` runs on the Ubuntu server from a git checkout (mirrors the Ignite deploy pattern): refuses to run as root or on macOS, `git pull --ff-only`, `npm ci` when the lockfile changed, builds via `clients/web/build.sh` into a temp dir, rsyncs to `$WEBROOT.next` and atomically swaps into `/var/www/claude-mastery`. `--setup` (and any later template change) installs `clients/web/deploy/apache-claude-mastery.conf` as `/etc/apache2/conf-available/claude-mastery.conf` (Alias + host restriction, enabled with `a2enconf`), so the existing carlevato.net site/certbot files are never edited. No backend or systemd service: the web app is fully static.
+`clients/web/deploy.sh` runs on the Ubuntu server from a git checkout (mirrors the Ignite deploy pattern): refuses to run as root or on macOS; requires the GrapesID values in `clients/web/.env` (`--setup` creates the file with `SESSION_SECRET`, then stops until they're filled); `git pull --ff-only`; `npm ci` when the lockfile changed; builds via `clients/web/build.sh` into `dist.next` and swaps it into `clients/web/dist`; installs/updates the `claude-mastery` systemd unit (`deploy/claude-mastery.service`, port 8791) and the Apache snippet `/etc/apache2/conf-available/claude-mastery.conf` (`<Location>` + ProxyPass + host restriction, enabled with `a2enconf`, so the carlevato.net site/certbot files are never edited); restarts and checks `api/health` (`"auth":true`) and that the public URL redirects anonymous visitors to `login`.
