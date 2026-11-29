@@ -8,7 +8,8 @@
     "build:web": "clients/web/build.sh",
     "serve:web": "clients/web/build.sh --serve",
     "build:mac": "clients/mac/build.sh",
-    "test": "node core/tools/validate.mjs"
+    "test": "node core/tools/validate.mjs && node --test",
+    "e2e": "clients/web/build.sh && node clients/web/server/tests/e2e-ui.mjs"
   },
   "type": "module",
   "dependencies": {

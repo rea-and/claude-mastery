@@ -14,7 +14,7 @@ It comes as two clients with identical content and UI, both behind GrapesID sing
 | **macOS app** (`clients/mac`) | Native AppKit + WKWebView app | `~/Library/Application Support/Claude Mastery/state.json` |
 | **Web app** (`clients/web`) | Responsive site for desktop and mobile, installable as a PWA, works offline, served at https://carlevato.net/claude-mastery/ by a small Node server | Browser localStorage |
 
-Progress can be moved between clients with **Settings → Export / Import**.
+With cloud sync (below) progress follows you between the Mac app and every browser. **Settings → Export / Import** makes a manual backup.
 
 ## The course
 
@@ -42,7 +42,7 @@ No topic is taught twice: `content/syllabus.json` assigns each topic to exactly 
 - Progress survives content updates: quiz answers and flashcard schedules are keyed by content-derived IDs, and highlights whose text changed are kept and flagged as detached
 - ⌘K full-text search over lessons and your highlights; light, dark and auto themes; adjustable text size
 
-## Build & run
+## Build, run & test
 
 Requires Node.js 20+ (`npm ci` once).
 
@@ -53,7 +53,10 @@ clients/mac/build.sh --install   # build and copy to /Applications
 
 # Web app
 clients/web/build.sh             # → clients/web/dist
-clients/web/build.sh --serve     # preview at http://localhost:8080/claude-mastery/ (sign-in disabled)
+clients/web/build.sh --serve     # preview at http://localhost:8080/claude-mastery/ (sign-in and sync disabled)
+
+npm test                         # content validation + sync/merge unit tests + server tests (real GrapesCtx if its binary is built)
+npm run e2e                      # macOS: two browsers syncing through the real UI, server and GrapesCtx
 ```
 
 ## Sign-in (GrapesID)
@@ -67,13 +70,24 @@ Both clients require signing in with **GrapesID** (https://account.carlevato.net
 Register both apps once, on the GrapesID server (`~/projects/grapes-id`):
 
 ```sh
-# web: prints GRAPESID_ISSUER / GRAPESID_CLIENT_ID / GRAPESID_CLIENT_SECRET / PUBLIC_URL for clients/web/.env on this server
-scripts/register-app.mjs claude-mastery https://carlevato.net/claude-mastery
+# web: prints GRAPESID_ISSUER / GRAPESID_CLIENT_ID / GRAPESID_CLIENT_SECRET / PUBLIC_URL for clients/web/.env on the web server
+scripts/register-app.mjs claude-mastery https://carlevato.net/claude-mastery --refresh
 
 # macOS: prints a client id: put it in clients/mac/grapesid.conf (GRAPESID_MAC_CLIENT_ID) and rebuild
 scripts/register-app.mjs claude-mastery-mac --type native \
   --redirect net.carlevato.claude-mastery:/oauth2redirect --logout-redirect net.carlevato.claude-mastery:/logout
 ```
+
+## Cloud sync (GrapesCtx)
+
+Progress, highlights, notes and bookmarks are saved to your account in **GrapesCtx** (https://ctx.carlevato.net, one private 5 MB space per person per app) and kept in sync between the Mac app and every browser. Theme, text size and scroll position stay per device.
+
+- **How it works:** GrapesCtx is backend-only (it needs the app secret plus your GrapesID access token), so the web server calls it for you and holds your tokens server-side (encrypted session store, refreshed automatically). The Mac app sends its own access token to the same server, which forwards it, so both end up in the same space.
+- **Merging, not overwriting:** each item is merged three-way against the last synced copy, so highlights from your phone and quiz answers from your Mac both survive, and deletions (a removed highlight, a retried quiz) propagate. Conflicts resolve per item: the later answer or review wins, notes edited on two devices are both kept, a delete never discards an edit made elsewhere.
+- **When:** at launch, about 10 seconds after a change, every 90 seconds while open, when you return to the app or come back online. Status is shown under your name; Settings has Sync now, on/off, storage use, and "Delete cloud copy" (devices keep their data and re-upload it, unless sync is off).
+- **Safety rails:** a device that holds another account's progress asks before merging; importing a backup only ever adds to the cloud; a cloud copy written by a newer app version is never overwritten.
+
+Register the app in GrapesCtx once (on the GrapesCtx server, `~/projects/grapes-apps-ctx`): `scripts/app.sh add claude-mastery`, and paste the three printed `GRAPES_CTX_*` lines into `clients/web/.env`. Register the GrapesID web app with `--refresh` (see Sign-in) so sync survives access-token expiry. Without the `GRAPES_CTX_*` settings everything works, just without sync.
 
 ## Deploy the web app (Ubuntu + Apache)
 
@@ -82,7 +96,7 @@ Prerequisites on the server: git, Node.js 20+, Apache with HTTPS already working
 ```sh
 # on the server, once
 git clone https://github.com/rea-and/claude-mastery.git ~/claude-mastery && cd ~/claude-mastery
-clients/web/deploy.sh --setup     # creates clients/web/.env (with a session secret) and stops: add the GRAPESID_* lines
+clients/web/deploy.sh --setup     # creates clients/web/.env (with a session secret) and stops: add the GRAPESID_* and GRAPES_CTX_* lines
 clients/web/deploy.sh --setup     # again: build, systemd unit, Apache conf snippet, start, health checks
 
 # every update (after pushing from your laptop)
@@ -104,9 +118,10 @@ Apache gets a proxy snippet in `/etc/apache2/conf-available/claude-mastery.conf`
 |---|---|
 | `content/` | **Shared course content**: `syllabus.json`, lessons (`<module>/NN-<lesson>.md`), `exams/<CERT>.json`, `certs.json`, `AUTHORING.md` (the authoring spec) |
 | `core/ui/` | **Shared UI** used by both clients: `index.html`, `app.css`, and `src/` (ES modules bundled into `app.js` by esbuild) |
+| `core/tests/` | Unit tests for the sync merge and engine (`npm test`) |
 | `core/tools/` | `build.mjs` (content + UI → static bundle with lazily loaded, content-hashed lesson files), `validate.mjs`, `bias.mjs` (quiz answer-length bias), `snap.swift` (offscreen UI snapshots) |
 | `clients/mac/` | `main.swift` (native shell: persistence, clipboard, export/import, menus), `GrapesID.swift` (native OIDC client + Keychain), `grapesid.conf`, `make-icon.swift`, `build.sh` |
-| `clients/web/` | `server/` (Node server: GrapesID sign-in, sessions, static files), `build.sh`, `deploy.sh`, `deploy/` (systemd unit, Apache snippet), `.env.example`, `public/` (PWA manifest, icons, service worker) |
+| `clients/web/` | `server/` (Node server: GrapesID sign-in, session store, GrapesCtx sync API, static files; `server/tests` for its tests), `build.sh`, `deploy.sh`, `deploy/` (systemd unit, Apache snippet), `.env.example`, `public/` (PWA manifest, icons, service worker) |
 
 ## Editing content
 
