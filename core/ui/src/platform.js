@@ -47,6 +47,33 @@ export function configureMermaid() {
 }
 export const loadMermaid = () => loadScript('vendor/mermaid.min.js').then(() => { configureMermaid(); return window.mermaid; });
 
+// ---- Account (GrapesID). Both clients require sign-in before the app loads: the web server only serves the
+// app to signed-in sessions; the mac shell only loads it after its own GrapesID sign-in and injects
+// window.__AUTH__ = { sub, username, name, email, accountUrl }.
+let userPromise = null;
+export function currentUser() {
+  if (!userPromise) userPromise = IS_MAC
+    ? Promise.resolve(window.__AUTH__ || null)
+    : fetch('api/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then(r => { if (r.status === 401) { location.href = 'login'; return null; } return r.ok ? r.json() : null; })
+      .catch(() => null); // offline: the cached app keeps working
+  return userPromise;
+}
+
+/** Called when a lazily loaded file fails: if the session has expired, go back to the sign-in page. */
+export async function checkSession() {
+  if (IS_MAC) return;
+  try { const r = await fetch('api/me', { credentials: 'same-origin', cache: 'no-store' }); if (r.status === 401) location.href = 'login'; } catch { /* offline */ }
+}
+
+export async function signOut() {
+  if (bridge('signout')) return;
+  let logoutUrl = null;
+  try { const r = await fetch('api/logout', { method: 'POST', credentials: 'same-origin' }); logoutUrl = (await r.json()).logoutUrl; } catch { /* offline */ }
+  if (window.caches) { try { for (const k of await caches.keys()) await caches.delete(k); } catch { /* ignore */ } } // no offline copy after sign-out
+  location.href = logoutUrl || 'login';
+}
+
 /** Web only: offline support through a service worker (clients/web/public/sw.js). */
 export function registerServiceWorker() {
   if (!IS_WEB || !('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;

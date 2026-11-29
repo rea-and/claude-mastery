@@ -1,7 +1,7 @@
 import { $, $$, esc, toast, notFound } from '../dom.js';
 import { L, order, moduleById, lessonBody } from '../course.js';
 import { state, save, isDone, bumpActivity } from '../state.js';
-import { loadMermaid } from '../platform.js';
+import { loadMermaid, checkSession } from '../platform.js';
 import { current } from '../router.js';
 import { renderOutline } from '../outline.js';
 import { setFontSize } from '../theme.js';
@@ -57,6 +57,7 @@ export async function renderLesson([id], query) {
   let body;
   try { body = await lessonBody(id); }
   catch {
+    checkSession(); // an expired web session makes lazy files fail with 401: go back to sign-in
     if (token !== current.token) return;
     $('#lesson-body').innerHTML = `<div class="missing-box">Couldn't load this lesson. Check your connection and <button class="btn small" id="retry-load">retry</button></div>`;
     $('#retry-load').onclick = () => location.reload();

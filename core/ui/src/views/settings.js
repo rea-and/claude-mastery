@@ -1,7 +1,8 @@
 import { $, $$, toast, today } from '../dom.js';
 import { COURSE, L, available, lessonFiles } from '../course.js';
 import { state, save, replaceState } from '../state.js';
-import { IS_MAC, IS_WEB, bridge, exportFile } from '../platform.js';
+import { IS_MAC, IS_WEB, bridge, exportFile, currentUser, signOut } from '../platform.js';
+import { esc } from '../dom.js';
 import { applySettings, setFontSize } from '../theme.js';
 import { renderOutline } from '../outline.js';
 import { route } from '../router.js';
@@ -19,6 +20,7 @@ export function renderSettings() {
   $('#view').innerHTML = `<h1 class="page-title">Settings</h1>
   <p class="page-sub">${IS_MAC ? 'Your progress is stored on this Mac.' : 'Your progress is stored in this browser. Use Export / Import to move it between devices or to the Mac app.'}</p>
   <div class="card">
+    <div class="setting-row"><div><b>Account</b><div class="muted small" id="acct-line">Signed in with GrapesID</div></div><div class="btn-row"><a class="btn hidden" id="acct-manage" target="_blank" rel="noopener">Manage account</a><button class="btn" id="acct-signout">Sign out</button></div></div>
     <div class="setting-row"><div><b>Appearance</b><div class="muted small">Follow the system or force a theme.</div></div><div class="seg">${['auto', 'light', 'dark'].map(t => `<button data-theme="${t}" class="${s.theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div></div>
     <div class="setting-row"><div><b>Lesson text size</b></div><div class="seg"><button data-fs="-1" aria-label="Smaller text">A−</button><button disabled>${s.fs}px</button><button data-fs="1" aria-label="Larger text">A+</button></div></div>
     ${offline ? `<div class="setting-row"><div><b>Offline access</b><div class="muted small">Lessons you open are cached automatically. Download everything (~${COURSE.offlineMB} MB) to study without a connection.</div></div><button class="btn" id="offline">Download all lessons</button></div>` : ''}
@@ -41,6 +43,12 @@ export function renderSettings() {
     save(); renderOutline(); toast('Progress reset');
   };
   if (offline) $('#offline').onclick = downloadAll;
+  $('#acct-signout').onclick = signOut;
+  currentUser().then(u => {
+    if (!u || !$('#acct-line')) return;
+    $('#acct-line').innerHTML = `Signed in with GrapesID as <b>${esc(u.name || u.username)}</b>${u.email ? ` (${esc(u.email)})` : ''}`;
+    if (u.accountUrl) { const a = $('#acct-manage'); a.href = u.accountUrl; a.classList.remove('hidden'); }
+  });
 }
 
 /** Fetches every lesson file (plus search index and mermaid); the service worker caches each response. */

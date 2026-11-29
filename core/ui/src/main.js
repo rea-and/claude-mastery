@@ -1,8 +1,8 @@
 /* Claude Mastery: shared UI entry point (bundled by core/tools/build.mjs into app.js for both clients). */
-import { $ } from './dom.js';
+import { $, esc } from './dom.js';
 import { order } from './course.js';
 import { state, loadState, flush, bumpActivity } from './state.js';
-import { registerServiceWorker } from './platform.js';
+import { registerServiceWorker, currentUser, signOut } from './platform.js';
 import { registerView, setAfterRender, onLeave, route, current, go } from './router.js';
 import { renderOutline, initNav, closeNav } from './outline.js';
 import { applySettings, darkQuery } from './theme.js';
@@ -58,7 +58,17 @@ const persist = () => { if (current.lesson) state.scroll[current.lesson] = $('#m
 window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); }); // mobile Safari rarely fires beforeunload
 
+function renderAccount(user) {
+  if (!user) return;
+  const label = user.name || user.username || user.email || 'Signed in';
+  $('#account').innerHTML = `<div class="avatar" aria-hidden="true">${esc(label.trim()[0] || '?').toUpperCase()}</div>
+    <div class="who"><b>${esc(label)}</b><span>${esc(user.email || user.username || '')}</span></div>
+    <button class="btn small" id="signout">Sign out</button>`;
+  $('#signout').onclick = signOut;
+}
+
 loadState();
 applySettings();
 route();
+currentUser().then(renderAccount);
 registerServiceWorker();
